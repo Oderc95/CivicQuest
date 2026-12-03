@@ -115,6 +115,10 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 .menu-card.gold-card:hover { border-color:var(--gold); }
 .menu-card.green-card { border-color:rgba(34,197,94,.25); }
 .menu-card.green-card:hover { border-color:var(--green); }
+.menu-card.red-card { border-color:rgba(239,68,68,.3); }
+.menu-card.red-card:hover { border-color:var(--red); box-shadow:0 8px 30px rgba(239,68,68,.18); }
+.badge-mistakes { background:rgba(239,68,68,.2); color:#fca5a5; border:1px solid rgba(239,68,68,.35); font-size:.78rem; }
+.badge-mistakes.zero { background:rgba(34,197,94,.2); color:#86efac; border-color:rgba(34,197,94,.3); }
 .menu-card-icon { font-size:2rem; margin-bottom:.7rem; display:block; }
 .menu-card h3 { font-size:1rem; font-weight:700; margin-bottom:.35rem; color:var(--white); }
 .menu-card p { font-size:.82rem; color:var(--muted); line-height:1.5; }
@@ -603,6 +607,12 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
         <h3>Session rapide</h3>
         <p>20 questions sans chrono pour réviser à votre rythme, toutes thématiques mélangées.</p>
       </div>
+      <div class="menu-card red-card" onclick="startQuiz('mistakes')">
+        <div class="card-badge badge-mistakes" id="mistakes-badge">0</div>
+        <span class="menu-card-icon">🎯</span>
+        <h3>Mes erreurs</h3>
+        <p id="mistakes-desc">Rejouez sans chrono les questions ratées. Une bonne réponse retire la question de la liste : objectif zéro !</p>
+      </div>
       <div class="menu-card gold-card" onclick="showThemePicker()">
         <span class="menu-card-icon">📚</span>
         <h3>Révision par thème</h3>
@@ -759,7 +769,7 @@ const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFz
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
 let currentUser = null;
-let localState = { sessions:[], themeStats:{}, totalTimePlayed:0 };
+let localState = { sessions:[], themeStats:{}, totalTimePlayed:0, mistakes:{} };
 let lastMode = 'exam';
 let lastTheme = null;
 
@@ -1037,6 +1047,43 @@ async function loadLocalState(){
   localState.themeStats = {};
   (themes||[]).forEach(t=>{ localState.themeStats[t.theme]={correct:t.correct,total:t.total}; });
   localState.username = profile?.username||'';
+  await loadMistakes();
+}
+
+// ════════════════════════════════════════════════════
+// MES ERREURS : questions ratées, retirées quand on y répond juste en mode « mistakes »
+// ════════════════════════════════════════════════════
+const QUESTION_IDS = new Set(QUESTIONS.map(q=>q.id));
+let pendingMistakeWrites = [];
+async function loadMistakes(){
+  if(!currentUser) return;
+  await Promise.all(pendingMistakeWrites); pendingMistakeWrites = [];
+  const {data,error} = await db.from('mistakes').select('question_id,wrong_count').eq('user_id',currentUser.id);
+  if(error) return;
+  localState.mistakes = {};
+  (data||[]).forEach(m=>{ if(QUESTION_IDS.has(m.question_id)) localState.mistakes[m.question_id]=m.wrong_count; });
+}
+function mistakesCount(){ return Object.keys(localState.mistakes).length; }
+function updateMistakesBadge(){
+  const n = mistakesCount(), b = document.getElementById('mistakes-badge');
+  if(!b) return;
+  b.textContent = n ? `${n} en attente` : '0 ✓';
+  b.classList.toggle('zero', !n);
+  document.getElementById('mistakes-desc').textContent = n
+    ? `${n} question${n>1?'s':''} ratée${n>1?'s':''} à retravailler, sans chrono. Une bonne réponse retire la question de la liste.`
+    : 'Aucune erreur en attente, bravo ! Les questions ratées dans vos quiz apparaîtront ici.';
+}
+async function recordAnswer(q, ok){
+  if(!currentUser) return;
+  const id = q.id;
+  if(!ok){
+    const n = (localState.mistakes[id]||0)+1;
+    localState.mistakes[id] = n;
+    await db.from('mistakes').upsert({user_id:currentUser.id, question_id:id, wrong_count:n, last_wrong_at:new Date().toISOString()},{onConflict:'user_id,question_id'});
+  } else if(quiz.mode==='mistakes' && localState.mistakes[id]){
+    delete localState.mistakes[id];
+    await db.from('mistakes').delete().eq('user_id',currentUser.id).eq('question_id',id);
+  }
 }
 
 async function loadMenuData(){
@@ -1061,6 +1108,7 @@ async function loadMenuData(){
   }
   const mins=Math.round(localState.totalTimePlayed/60);
   document.getElementById('ms-time').textContent=mins>=60?`${Math.floor(mins/60)}h${mins%60}m`:`${mins}m`;
+  updateMistakesBadge();
 }
 
 function getLevel(){
@@ -1179,7 +1227,8 @@ const MODE_CONFIG = {
   nat:   {label:'Naturalisation', time:45*60, count:40, level:'nat'},
   exam:  {label:'Simulation officielle', time:45*60, count:40, level:'nat'},
   quick: {label:'Session rapide', time:0,     count:20},
-  thematic:{label:'Révision thématique', time:0, count:20}
+  thematic:{label:'Révision thématique', time:0, count:20},
+  mistakes:{label:'Mes erreurs', time:0}
 };
 
 // Répartition officielle des 40 questions (arrêté du 10 octobre 2025) :
@@ -1257,6 +1306,11 @@ function startQuiz(mode, theme=null){
 
   if(cfg.level){
     selected = buildExam(cfg.level);
+  } else if(mode==='mistakes'){
+    // Les plus souvent ratées d'abord, mélangées à égalité
+    selected = shuffle(QUESTIONS.filter(q=>localState.mistakes[q.id]))
+      .sort((a,b)=>(localState.mistakes[b.id]||0)-(localState.mistakes[a.id]||0));
+    if(!selected.length){ showModal('🎉 Aucune erreur en attente','Vous avez corrigé toutes vos erreurs ! Les questions ratées lors de vos prochains quiz apparaîtront ici.',[{label:'Retour au menu',cls:'btn-primary',action:()=>{hideModal();showMenu();}}]); return; }
   } else if(mode==='thematic'){
     selected = pickFresh(QUESTIONS.filter(q=>q.theme===theme), cfg.count);
   } else {
@@ -1370,6 +1424,8 @@ function handleNextBtn(){
       return;
     }
     quiz.verified[quiz.current]=true;
+    const qd=quiz.questionData[quiz.current];
+    pendingMistakeWrites.push(recordAnswer(qd.q, quiz.userAnswers[quiz.current]===qd.correctShuffledIndex));
     renderQuestion();
   } else {
     const newIdx=quiz.current+1;
@@ -1480,6 +1536,14 @@ function showResults(session){
   document.getElementById('pass-text').textContent=pass
     ?`Examen réussi ! ${session.score}/${session.total} — vous dépassez le seuil de ${threshold} réponses (80%).`
     :`Pas encore — il vous manque ${threshold-session.score} bonne(s) réponse(s) pour atteindre le seuil de ${threshold}/${session.total} (80%).`;
+  if(session.mode==='mistakes' && !session.fromHistory){
+    const left=mistakesCount();
+    banner.className='pass-banner '+(left?'failure':'success');
+    document.getElementById('pass-icon').textContent=left?'🎯':'🏆';
+    document.getElementById('pass-text').textContent=left
+      ?`${session.score} question(s) retirée(s) de vos erreurs. Il en reste ${left} à retravailler.`
+      :`Bravo ! Vous avez corrigé toutes vos erreurs : plus aucune question en attente.`;
+  }
 
   setTimeout(()=>{
     const circ=2*Math.PI*68;
