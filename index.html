@@ -117,6 +117,20 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 .menu-card.green-card:hover { border-color:var(--green); }
 .menu-card.red-card { border-color:rgba(239,68,68,.3); }
 .menu-card.red-card:hover { border-color:var(--red); box-shadow:0 8px 30px rgba(239,68,68,.18); }
+.source-filter { background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:1rem 1.2rem; margin-bottom:1.4rem; }
+.source-filter-head { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap; margin-bottom:.7rem; }
+.source-filter-title { font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.source-filter-count { font-size:.82rem; color:var(--white); }
+.source-chips { display:flex; flex-wrap:wrap; gap:.5rem; }
+.source-chip { border:1.5px solid var(--border); background:transparent; color:var(--muted); border-radius:999px; padding:.45rem .9rem; font-size:.85rem; cursor:pointer; font-family:inherit; transition:all .15s; }
+.source-chip:hover { border-color:var(--accent); }
+.source-chip.on { background:rgba(99,102,241,.18); border-color:var(--accent); color:var(--white); }
+.source-chip .n { opacity:.7; font-size:.78rem; margin-left:.25rem; }
+.source-filter-note { font-size:.75rem; color:var(--muted); margin-top:.6rem; line-height:1.5; }
+.question-source { margin-top:.5rem; font-size:.78rem; line-height:1.5; padding:.45rem .8rem; border-radius:8px; }
+.question-source.official { background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.25); color:#86efac; }
+.question-source.extra { background:rgba(148,163,184,.08); border:1px solid rgba(148,163,184,.2); color:#cbd5e1; }
+.question-source a { color:inherit; text-decoration:underline; }
 .badge-mistakes { background:rgba(239,68,68,.2); color:#fca5a5; border:1px solid rgba(239,68,68,.35); font-size:.78rem; }
 .badge-mistakes.zero { background:rgba(34,197,94,.2); color:#86efac; border-color:rgba(34,197,94,.3); }
 .menu-card-icon { font-size:2rem; margin-bottom:.7rem; display:block; }
@@ -578,6 +592,15 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
       <div class="mstat"><div class="mstat-val green" id="ms-avg">—</div><div class="mstat-lbl">Moy. score</div></div>
       <div class="mstat"><div class="mstat-val gold" id="ms-best">—</div><div class="mstat-lbl">Meilleur</div></div>
       <div class="mstat"><div class="mstat-val purple" id="ms-time">0m</div><div class="mstat-lbl">Temps</div></div>
+    </div>
+
+    <div class="source-filter">
+      <div class="source-filter-head">
+        <div class="source-filter-title">Source des questions</div>
+        <div class="source-filter-count" id="source-filter-count"></div>
+      </div>
+      <div class="source-chips" id="source-chips"></div>
+      <div class="source-filter-note">Le ministère de l'Intérieur publie la liste officielle des intitulés des questions de connaissance pour chaque niveau, sans les réponses. Les mises en situation ne sont pas publiées : elles font partie des questions complémentaires. Le filtre s'applique à tous les modes ci-dessous.</div>
     </div>
 
     <div class="modes-title">Choisissez votre type d'examen</div>
@@ -1054,6 +1077,46 @@ async function loadLocalState(){
 // MES ERREURS : questions ratées, retirées quand on y répond juste en mode « mistakes »
 // ════════════════════════════════════════════════════
 const QUESTION_IDS = new Set(QUESTIONS.map(q=>q.id));
+
+// ════════════════════════════════════════════════════
+// SOURCES : listes officielles du ministère de l'Intérieur / questions complémentaires
+// ════════════════════════════════════════════════════
+const SOURCES = [
+  {key:'nat',   label:'🏛️ Officielles · Naturalisation', short:'Naturalisation', url:'https://www.immigration.interieur.gouv.fr/Integration-et-Acces-a-la-nationalite/La-nationalite-francaise/Les-procedures-d-acces-a-la-nationalite-francaise'},
+  {key:'cr',    label:'🏛️ Officielles · Carte de résident', short:'Carte de résident', url:'https://formation-civique.interieur.gouv.fr/examen-civique/liste-officielle-des-questions-de-connaissance-cr/'},
+  {key:'csp',   label:'🏛️ Officielles · Carte de séjour', short:'Carte de séjour pluriannuelle', url:'https://formation-civique.interieur.gouv.fr/examen-civique/liste-officielle-des-questions-de-connaissance-csp/'},
+  {key:'extra', label:'📝 Complémentaires CivicQuest'}
+];
+function qSources(q){ return q.official && q.official.length ? q.official : ['extra']; }
+function getSourceFilter(){
+  try{ const f=JSON.parse(localStorage.getItem('cq_sources')||'null'); if(Array.isArray(f)&&f.length) return f; }catch(e){}
+  return SOURCES.map(s=>s.key);
+}
+function inSourceFilter(q){ const f=getSourceFilter(); return qSources(q).some(k=>f.includes(k)); }
+function questionPool(){ return QUESTIONS.filter(inSourceFilter); }
+function toggleSource(key){
+  let f=getSourceFilter();
+  f = f.includes(key) ? f.filter(k=>k!==key) : [...f,key];
+  if(!f.length) return; // au moins une source
+  try{ localStorage.setItem('cq_sources', JSON.stringify(f)); }catch(e){}
+  renderSourceFilter(); updateMistakesBadge();
+}
+function renderSourceFilter(){
+  const box=document.getElementById('source-chips'); if(!box) return;
+  const f=getSourceFilter();
+  box.innerHTML=SOURCES.map(s=>{
+    const n=QUESTIONS.filter(q=>qSources(q).includes(s.key)).length;
+    return `<button class="source-chip ${f.includes(s.key)?'on':''}" onclick="toggleSource('${s.key}')">${f.includes(s.key)?'✓ ':''}${s.label}<span class="n">${n}</span></button>`;
+  }).join('');
+  const n=questionPool().length;
+  document.getElementById('source-filter-count').textContent = n===QUESTIONS.length ? `Toutes les questions (${n})` : `${n} question${n>1?'s':''} sélectionnée${n>1?'s':''} sur ${QUESTIONS.length}`;
+}
+function sourceHTML(q){
+  if(!q) return '';
+  const off=SOURCES.filter(s=>s.url && (q.official||[]).includes(s.key));
+  if(off.length) return `<div class="question-source official">🏛️ Question officielle — liste du ministère de l'Intérieur : ${off.map(s=>`<a href="${s.url}" target="_blank" rel="noopener">${s.short}</a>`).join(' · ')}. <span style="opacity:.8">L'État publie l'intitulé ; la réponse est rédigée par CivicQuest.</span></div>`;
+  return `<div class="question-source extra">📝 Question complémentaire CivicQuest — ne figure pas dans les listes officielles${q.situation?' (les mises en situation ne sont pas publiées par l\'État)':''}.</div>`;
+}
 let pendingMistakeWrites = [];
 async function loadMistakes(){
   if(!currentUser) return;
@@ -1063,7 +1126,7 @@ async function loadMistakes(){
   localState.mistakes = {};
   (data||[]).forEach(m=>{ if(QUESTION_IDS.has(m.question_id)) localState.mistakes[m.question_id]=m.wrong_count; });
 }
-function mistakesCount(){ return Object.keys(localState.mistakes).length; }
+function mistakesCount(){ return QUESTIONS.filter(q=>localState.mistakes[q.id] && inSourceFilter(q)).length; }
 function updateMistakesBadge(){
   const n = mistakesCount(), b = document.getElementById('mistakes-badge');
   if(!b) return;
@@ -1109,6 +1172,7 @@ async function loadMenuData(){
   const mins=Math.round(localState.totalTimePlayed/60);
   document.getElementById('ms-time').textContent=mins>=60?`${Math.floor(mins/60)}h${mins%60}m`:`${mins}m`;
   updateMistakesBadge();
+  renderSourceFilter();
 }
 
 function getLevel(){
@@ -1198,7 +1262,7 @@ const THEME_ICONS = {republique:'🏛️',institutions:'⚖️',droits:'📜',hi
 function renderThemePicker(){
   const container = document.getElementById('theme-cards-container');
   container.innerHTML = THEMES.map(t=>{
-    const count = QUESTIONS.filter(q=>q.theme===t.key).length;
+    const count = questionPool().filter(q=>q.theme===t.key).length;
     const ts = localState.themeStats[t.key];
     const pct = ts&&ts.total>0?Math.round(ts.correct/ts.total*100):null;
     const pctHtml = pct!==null?`<div class="theme-pick-pct" style="color:${pct>=80?'#86efac':pct>=60?'#fcd34d':'#fca5a5'}">${pct}% de réussite</div>`:'<div class="theme-pick-pct" style="color:#475569">Pas encore joué</div>';
@@ -1263,7 +1327,7 @@ function pickFresh(pool, n, excludeIds){
 }
 
 function buildExam(level){
-  const pool = QUESTIONS.filter(q=>q.levels.includes(level));
+  const pool = questionPool().filter(q=>q.levels.includes(level));
   const used = new Set(); const out = [];
   const take = (arr,n)=>{ const p=pickFresh(arr,n,used); p.forEach(q=>{used.add(q.id); out.push(q);}); return p.length; };
   for(const b of EXAM_BLUEPRINT){
@@ -1308,15 +1372,15 @@ function startQuiz(mode, theme=null){
     selected = buildExam(cfg.level);
   } else if(mode==='mistakes'){
     // Les plus souvent ratées d'abord, mélangées à égalité
-    selected = shuffle(QUESTIONS.filter(q=>localState.mistakes[q.id]))
+    selected = shuffle(questionPool().filter(q=>localState.mistakes[q.id]))
       .sort((a,b)=>(localState.mistakes[b.id]||0)-(localState.mistakes[a.id]||0));
     if(!selected.length){ showModal('🎉 Aucune erreur en attente','Vous avez corrigé toutes vos erreurs ! Les questions ratées lors de vos prochains quiz apparaîtront ici.',[{label:'Retour au menu',cls:'btn-primary',action:()=>{hideModal();showMenu();}}]); return; }
   } else if(mode==='thematic'){
-    selected = pickFresh(QUESTIONS.filter(q=>q.theme===theme), cfg.count);
+    selected = pickFresh(questionPool().filter(q=>q.theme===theme), cfg.count);
   } else {
-    selected = pickFresh(QUESTIONS, cfg.count);
+    selected = pickFresh(questionPool(), cfg.count);
   }
-  if(!selected.length){ showModal('Aucune question','Aucune question disponible pour ce mode.',[{label:'OK',cls:'btn-primary',action:hideModal}]); return; }
+  if(!selected.length){ showModal('Aucune question','Aucune question ne correspond à ce mode avec les sources sélectionnées. Ajoutez une source dans le filtre « Source des questions ».',[{label:'OK',cls:'btn-primary',action:hideModal}]); return; }
   markSeen(selected.map(q=>q.id));
 
   const positions = balancedPositions(selected.length);
@@ -1383,7 +1447,7 @@ function renderQuestion(){
   let feedbackHTML='';
   if(isVerified){
     const ok=selected===correctShuffledIndex;
-    const expl=q.explanation?`<div class="review-explanation" style="margin-top:.5rem">💡 ${q.explanation}</div>`:'';
+    const expl=(q.explanation?`<div class="review-explanation" style="margin-top:.5rem">💡 ${q.explanation}</div>`:'')+sourceHTML(q);
     feedbackHTML=`<div class="feedback-inline ${ok?'correct':'wrong'}">${ok?'✅ Bonne réponse !':'❌ Incorrect — Bonne réponse : <strong>'+shuffledAnswers[correctShuffledIndex].text+'</strong>'}${expl}</div>`;
   }
 
@@ -1579,6 +1643,7 @@ function showResults(session){
           :`<div class="review-given-wrong">Votre réponse : ${a.chosenText||'Non répondu'}</div>
             <div class="review-correct-ans">Bonne réponse : ${a.correctAnswerText}</div>`}
         ${a.explanation?`<div class="review-explanation">💡 ${a.explanation}</div>`:''}
+        ${sourceHTML(QUESTIONS.find(q=>q.id===a.qId))}
       </div>
     </div>`).join('');
 }
