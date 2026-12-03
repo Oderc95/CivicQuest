@@ -3,6 +3,26 @@
 const Q = require('../questions.js');
 const THEMES = ['republique','institutions','droits','histoire','societe'];
 const LEVELS = ['csp','cr','nat'];
+// Repère une bonne réponse reconnaissable à sa seule forme (longueur, mots en plus, premier/dernier mot différent).
+const ART = new Set(['le','la','les','un','une','des','du','de','au','aux','en','à']);
+const words = s=>s.trim().split(/\s+/);
+function tells(q){
+  const c = q.answers[q.correct], d = q.answers.filter((_,i)=>i!==q.correct), why = [];
+  const L = c.length, maxL = Math.max(...d.map(x=>x.length)), minL = Math.min(...d.map(x=>x.length));
+  const W = words(c).length, dw = d.map(x=>words(x).length);
+  if (L >= 1.25*maxL && L-maxL >= 8) why.push('bonne réponse nettement plus longue');
+  if (L <= 0.6*minL && minL-L >= 8) why.push('bonne réponse nettement plus courte');
+  if (W >= Math.max(...dw)+2) why.push('bonne réponse avec plus de mots');
+  if (W <= Math.min(...dw)-3) why.push('bonne réponse avec moins de mots');
+  const fw = s=>{ const w = words(s)[0].toLowerCase(); return ART.has(w)||/^[ld]'/.test(w) ? 'ART' : w; };
+  if (d.every(x=>fw(x)===fw(d[0])) && fw(c)!==fw(d[0])) why.push('seule à commencer différemment');
+  const lw = s=>words(s).slice(-1)[0].toLowerCase().replace(/[.,!?]/,'');
+  if (d.every(x=>lw(x)===lw(d[0])) && lw(c)!==lw(d[0])) why.push('seule à finir différemment');
+  const tk = q.answers.map(words); let p = 0;
+  while (tk.every(t=>t[p] && t[p].toLowerCase()===tk[0][p].toLowerCase())) p++;
+  if (p>0) { const r = tk.map(t=>t.length-p); if (r[q.correct] > Math.max(...r.filter((_,i)=>i!==q.correct))) why.push('plus de mots après le début commun'); }
+  return why;
+}
 let errors = 0, warnings = 0;
 const err = (q,m)=>{ errors++; console.log(`ERREUR  #${q.id}: ${m}`); };
 const warn = (q,m)=>{ warnings++; if(process.argv.includes('--warn')) console.log(`alerte  #${q.id}: ${m}`); };
@@ -18,9 +38,7 @@ for (const q of Q) {
   else {
     if (new Set(q.answers.map(norm)).size !== 4) err(q,'propositions en double');
     if (q.answers.some(a=>/[()]/.test(a))) err(q,'parenthèse dans une proposition (indice)');
-    const L = q.answers.map(a=>a.length), c = L[q.correct];
-    const others = L.filter((_,i)=>i!==q.correct), avg = others.reduce((a,b)=>a+b,0)/3;
-    if (c > avg*1.8 && c-avg > 20) warn(q,'la bonne réponse est nettement plus longue que les autres');
+    for (const t of tells(q)) warn(q,'indice de forme : '+t);
   }
   if (!(q.correct>=0 && q.correct<=3)) err(q,'index correct invalide');
   const k = norm(q.question)+'|'+norm(q.answers[q.correct]||'');
