@@ -480,6 +480,20 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
   </div>
 </div>
 
+<!-- SCREEN: EMAIL LINK (le lien n'est validé qu'au clic, pour résister aux anti-virus qui ouvrent les liens) -->
+<div id="screen-verify" class="screen hidden">
+  <div class="inner" style="max-width:440px;width:90%;text-align:center;padding:2.5rem 1.5rem">
+    <h1 class="auth-title" style="font-size:1.8rem" id="verify-title">Lien reçu par email</h1>
+    <div class="auth-sub" id="verify-sub">Cliquez sur le bouton pour continuer.</div>
+    <div class="auth-form">
+      <div class="auth-error" id="verify-error"></div>
+      <div class="auth-success" id="verify-success"></div>
+      <button class="btn-primary" id="verify-btn" onclick="confirmEmailLink()">Continuer</button>
+      <button class="btn-ghost" style="width:100%;margin-top:.6rem" onclick="history.replaceState(null,'',appUrl());location.reload()">Retour à l'accueil</button>
+    </div>
+  </div>
+</div>
+
 <!-- SCREEN: RESET PASSWORD -->
 <div id="screen-reset" class="screen hidden">
   <div class="inner" style="max-width:440px;width:90%;text-align:center;padding:2.5rem 1.5rem">
@@ -938,6 +952,39 @@ async function sendResetEmail(){
 }
 
 let recoveryMode = false;
+const EMAIL_LINK_TEXT = {
+  recovery:     ['Mot de passe oublié', 'Cliquez sur le bouton pour choisir un nouveau mot de passe.', 'Choisir un nouveau mot de passe'],
+  email_change: ['Nouvelle adresse email', 'Cliquez sur le bouton pour confirmer votre nouvelle adresse.', 'Confirmer mon adresse'],
+  signup:       ['Confirmation du compte', 'Cliquez sur le bouton pour confirmer votre adresse email.', 'Confirmer mon email'],
+  magiclink:    ['Connexion', 'Cliquez sur le bouton pour vous connecter.', 'Me connecter']
+};
+let emailLink = null;
+function showEmailLinkScreen(tokenHash, type){
+  emailLink = {tokenHash, type};
+  const t = EMAIL_LINK_TEXT[type] || EMAIL_LINK_TEXT.signup;
+  document.getElementById('verify-title').textContent = t[0];
+  document.getElementById('verify-sub').textContent = t[1];
+  document.getElementById('verify-btn').textContent = t[2];
+  showScreen('screen-verify');
+}
+async function confirmEmailLink(){
+  setMsg('verify-error'); setMsg('verify-success');
+  const {error, data} = await withBtn('verify-btn','Vérification…', ()=>db.auth.verifyOtp({token_hash: emailLink.tokenHash, type: emailLink.type}));
+  history.replaceState(null,'',appUrl());
+  if(error){
+    setMsg('verify-error', /expired|invalid/i.test(error.message)
+      ? "Ce lien a expiré ou a déjà été utilisé. Refaites la demande depuis l'appli pour recevoir un nouveau lien."
+      : translateAuthError(error.message));
+    document.getElementById('verify-btn').style.display='none';
+    return;
+  }
+  if(emailLink.type==='recovery'){ recoveryMode=true; showScreen('screen-reset'); return; }
+  setMsg('verify-success', emailLink.type==='email_change' ? 'Adresse email confirmée ✔' : 'C\'est confirmé ✔');
+  document.getElementById('verify-btn').style.display='none';
+  const session = data?.session || (await db.auth.getSession()).data.session;
+  setTimeout(async()=>{ if(session){ currentUser=session.user; await afterLogin(); } else showScreen('screen-auth'); }, 1000);
+}
+
 async function submitNewPassword(){
   const p1=document.getElementById('reset-pw1').value, p2=document.getElementById('reset-pw2').value;
   setMsg('reset-error'); setMsg('reset-success');
@@ -1928,6 +1975,18 @@ document.getElementById('modal-overlay').addEventListener('click',e=>{if(e.targe
 // INIT
 // ════════════════════════════════════════════════════
 (async function init(){
+  const qs = new URLSearchParams(location.search);
+  const hashParams = new URLSearchParams(location.hash.replace(/^#/,''));
+  if(qs.get('token_hash') && qs.get('type')){ showEmailLinkScreen(qs.get('token_hash'), qs.get('type')); return; }
+  if(hashParams.get('error_description')){
+    history.replaceState(null,'',appUrl());
+    showScreen('screen-verify');
+    document.getElementById('verify-title').textContent = 'Lien invalide';
+    document.getElementById('verify-sub').textContent = '';
+    document.getElementById('verify-btn').style.display = 'none';
+    setMsg('verify-error', "Ce lien a expiré ou a déjà été utilisé. Refaites la demande depuis l'appli pour recevoir un nouveau lien.");
+    return;
+  }
   const isRecoveryLink = /type=recovery/.test(location.hash+location.search);
   db.auth.onAuthStateChange((event,sess)=>{
     if(event==='PASSWORD_RECOVERY'){ recoveryMode=true; showScreen('screen-reset'); return; }
