@@ -117,16 +117,20 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 .menu-card.green-card:hover { border-color:var(--green); }
 .menu-card.red-card { border-color:rgba(239,68,68,.3); }
 .menu-card.red-card:hover { border-color:var(--red); box-shadow:0 8px 30px rgba(239,68,68,.18); }
-.source-filter { background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:1rem 1.2rem; margin-bottom:1.4rem; }
-.source-filter-head { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap; margin-bottom:.7rem; }
-.source-filter-title { font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-.source-filter-count { font-size:.82rem; color:var(--white); }
-.source-chips { display:flex; flex-wrap:wrap; gap:.5rem; }
-.source-chip { border:1.5px solid var(--border); background:transparent; color:var(--muted); border-radius:999px; padding:.45rem .9rem; font-size:.85rem; cursor:pointer; font-family:inherit; transition:all .15s; }
-.source-chip:hover { border-color:var(--accent); }
-.source-chip.on { background:rgba(99,102,241,.18); border-color:var(--accent); color:var(--white); }
-.source-chip .n { opacity:.7; font-size:.78rem; margin-left:.25rem; }
-.source-filter-note { font-size:.75rem; color:var(--muted); margin-top:.6rem; line-height:1.5; }
+.source-box { max-width:440px; }
+.source-sub { font-size:.82rem; color:var(--muted); margin:-.2rem 0 1rem; }
+.source-opt { display:flex; align-items:center; gap:.7rem; padding:.7rem .85rem; border:1.5px solid var(--border); border-radius:12px; margin-bottom:.5rem; cursor:pointer; transition:border-color .15s, background .15s; user-select:none; }
+.source-opt:hover { border-color:var(--accent); }
+.source-opt.on { border-color:var(--accent); background:rgba(99,102,241,.12); }
+.source-opt.all { border-style:dashed; }
+.source-opt.disabled { opacity:.45; cursor:not-allowed; }
+.source-check { width:20px; height:20px; border-radius:6px; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:.8rem; flex-shrink:0; color:#fff; }
+.source-opt.on .source-check { background:var(--accent); border-color:var(--accent); }
+.source-opt .lbl { flex:1; font-size:.9rem; color:var(--white); }
+.source-opt .n { font-size:.78rem; color:var(--muted); }
+.source-total { font-size:.85rem; color:var(--white); margin:.8rem 0 .3rem; }
+.source-warn { font-size:.76rem; color:#fcd34d; line-height:1.5; margin-bottom:.3rem; }
+.source-note { font-size:.72rem; color:var(--muted); line-height:1.5; margin:.4rem 0 1rem; }
 .question-source { margin-top:.5rem; font-size:.78rem; line-height:1.5; padding:.45rem .8rem; border-radius:8px; }
 .question-source.official { background:rgba(34,197,94,.08); border:1px solid rgba(34,197,94,.25); color:#86efac; }
 .question-source.extra { background:rgba(148,163,184,.08); border:1px solid rgba(148,163,184,.2); color:#cbd5e1; }
@@ -363,6 +367,8 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 .lb-header h2 { font-size:1.4rem; font-weight:800; color:var(--white); }
 .lb-tabs { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1.2rem; }
 .lb-tab { background:var(--surface); border:1.5px solid var(--border); border-radius:20px; padding:.4rem 1rem; font-size:.8rem; font-family:'Syne',sans-serif; font-weight:700; color:var(--muted); cursor:pointer; transition:all .15s; }
+.lb-sources { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin:-.4rem 0 1.2rem; font-size:.8rem; color:var(--muted); }
+.lb-sources select { background:var(--surface); color:var(--white); border:1.5px solid var(--border); border-radius:10px; padding:.45rem .7rem; font-family:inherit; font-size:.85rem; max-width:100%; }
 .lb-tab.active { background:var(--accent); border-color:var(--accent); color:white; }
 .lb-section { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1.3rem; margin-bottom:1rem; }
 .lb-section h3 { font-size:.88rem; font-weight:700; color:var(--white); margin-bottom:.9rem; }
@@ -434,6 +440,21 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
     <h3 id="modal-title">Quitter ?</h3>
     <p id="modal-body">Que souhaitez-vous faire ?</p>
     <div class="modal-actions" id="modal-actions"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="source-overlay">
+  <div class="modal-box source-box">
+    <h3>Source des questions</h3>
+    <div class="source-sub" id="source-sub"></div>
+    <div id="source-options"></div>
+    <div class="source-total" id="source-total"></div>
+    <div class="source-warn" id="source-warn"></div>
+    <div class="source-note">Le ministère de l'Intérieur publie la liste des intitulés des questions de connaissance pour chaque niveau, sans les réponses. Les mises en situation ne sont pas publiées : elles font partie des questions complémentaires.</div>
+    <div class="modal-actions">
+      <button class="btn-primary" id="source-launch" style="width:100%" onclick="launchWithSources()">▶ Lancer</button>
+      <button class="btn-ghost" style="width:100%" onclick="closeSourcePicker()">Annuler</button>
+    </div>
   </div>
 </div>
 
@@ -608,43 +629,34 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
       <div class="mstat"><div class="mstat-val purple" id="ms-time">0m</div><div class="mstat-lbl">Temps</div></div>
     </div>
 
-    <div class="source-filter">
-      <div class="source-filter-head">
-        <div class="source-filter-title">Source des questions</div>
-        <div class="source-filter-count" id="source-filter-count"></div>
-      </div>
-      <div class="source-chips" id="source-chips"></div>
-      <div class="source-filter-note">Le ministère de l'Intérieur publie la liste officielle des intitulés des questions de connaissance pour chaque niveau, sans les réponses. Les mises en situation ne sont pas publiées : elles font partie des questions complémentaires. Le filtre s'applique à tous les modes ci-dessous.</div>
-    </div>
-
     <div class="modes-title">Choisissez votre type d'examen</div>
 
     <div class="menu-grid">
-      <div class="menu-card csp-card" onclick="startQuiz('csp')">
+      <div class="menu-card csp-card" onclick="openSourcePicker('csp')">
         <div class="card-badge badge-csp">⏱ 45 min</div>
         <span class="menu-card-icon">📄</span>
         <h3>Carte de Séjour Pluriannuelle</h3>
         <p>40 questions du niveau CSP, réparties comme à l'examen officiel (dont 12 mises en situation). Seuil : 32/40.</p>
       </div>
-      <div class="menu-card cr-card" onclick="startQuiz('cr')">
+      <div class="menu-card cr-card" onclick="openSourcePicker('cr')">
         <div class="card-badge badge-cr">⏱ 45 min</div>
         <span class="menu-card-icon">🪪</span>
         <h3>Carte de Résident</h3>
         <p>40 questions du niveau carte de résident, plus complet que le CSP. Répartition officielle, seuil 32/40.</p>
       </div>
-      <div class="menu-card nat-card" onclick="startQuiz('nat')">
+      <div class="menu-card nat-card" onclick="openSourcePicker('nat')">
         <div class="card-badge badge-nat">⏱ 45 min</div>
         <span class="menu-card-icon">🏅</span>
         <h3>Naturalisation</h3>
         <p>Toute la banque, dont les questions avancées : histoire, personnages, dates, institutions. Répartition officielle, seuil 32/40.</p>
       </div>
-      <div class="menu-card green-card" onclick="startQuiz('quick')">
+      <div class="menu-card green-card" onclick="openSourcePicker('quick')">
         <div class="card-badge badge-fast">Rapide</div>
         <span class="menu-card-icon">⚡</span>
         <h3>Session rapide</h3>
         <p>20 questions sans chrono pour réviser à votre rythme, toutes thématiques mélangées.</p>
       </div>
-      <div class="menu-card red-card" onclick="startQuiz('mistakes')">
+      <div class="menu-card red-card" onclick="openSourcePicker('mistakes')">
         <div class="card-badge badge-mistakes" id="mistakes-badge">0</div>
         <span class="menu-card-icon">🎯</span>
         <h3>Mes erreurs</h3>
@@ -736,7 +748,7 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 
       <div class="results-actions" id="results-actions">
         <div class="results-actions-row">
-          <button class="btn-primary" onclick="startQuiz(lastMode)">🔄 Rejouer</button>
+          <button class="btn-primary" onclick="startQuiz(lastMode, lastTheme, lastSources)">🔄 Rejouer</button>
           <button class="btn-secondary" onclick="exportPDF()">📄 Exporter PDF</button>
         </div>
         <button class="btn-ghost" style="width:100%;text-align:center" onclick="showMenu()">Retour au menu</button>
@@ -769,6 +781,9 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
       <button class="lb-tab" onclick="switchLbTab('nat')">🏅 Naturalisation</button>
       <button class="lb-tab" onclick="switchLbTab('efficiency')">⚡ Efficacité</button>
       <button class="lb-tab" onclick="switchLbTab('themes')">📚 Thèmes</button>
+    </div>
+    <div class="lb-sources">📚 Sources des questions :
+      <select id="lb-source" onchange="_lbSource=this.value;renderLeaderboard(_lbTab)"></select>
     </div>
     <div id="lb-content"></div>
   </div>
@@ -1135,28 +1150,81 @@ const SOURCES = [
   {key:'extra', label:'📝 Complémentaires CivicQuest'}
 ];
 function qSources(q){ return q.official && q.official.length ? q.official : ['extra']; }
-function getSourceFilter(){
-  try{ const f=JSON.parse(localStorage.getItem('cq_sources')||'null'); if(Array.isArray(f)&&f.length) return f; }catch(e){}
-  return SOURCES.map(s=>s.key);
+const ALL_SOURCES = SOURCES.map(x=>x.key);
+const SOURCE_TAG = {nat:'Naturalisation officielle', cr:'Carte de résident officielle', csp:'Carte de séjour officielle', extra:'Complémentaires'};
+function normSources(f){ f=(f||[]).filter(k=>ALL_SOURCES.includes(k)); return f.length?f:[...ALL_SOURCES]; }
+function getLastSources(){ try{ return normSources(JSON.parse(localStorage.getItem('cq_sources')||'null')); }catch(e){ return [...ALL_SOURCES]; } }
+let lastSources = null;
+function sourcesLabel(f){ f=normSources(f); return f.length===ALL_SOURCES.length ? 'Toutes les sources' : f.map(k=>SOURCE_TAG[k]).join(' + '); }
+function inSources(q,f){ return qSources(q).some(k=>f.includes(k)); }
+function questionPool(f){ f=normSources(f); return QUESTIONS.filter(q=>inSources(q,f)); }
+
+// Questions concernées par un mode, avant filtre de source
+function modeBasePool(mode, theme){
+  const cfg = MODE_CONFIG[mode]||{};
+  if(cfg.level) return QUESTIONS.filter(q=>q.levels.includes(cfg.level));
+  if(mode==='mistakes') return QUESTIONS.filter(q=>localState.mistakes[q.id]);
+  if(mode==='thematic') return QUESTIONS.filter(q=>q.theme===theme);
+  return QUESTIONS;
 }
-function inSourceFilter(q){ const f=getSourceFilter(); return qSources(q).some(k=>f.includes(k)); }
-function questionPool(){ return QUESTIONS.filter(inSourceFilter); }
-function toggleSource(key){
-  let f=getSourceFilter();
-  f = f.includes(key) ? f.filter(k=>k!==key) : [...f,key];
-  if(!f.length) return; // au moins une source
-  try{ localStorage.setItem('cq_sources', JSON.stringify(f)); }catch(e){}
-  renderSourceFilter(); updateMistakesBadge();
+
+let sourcePick = null; // {mode, theme, sel:Set}
+function openSourcePicker(mode, theme){
+  if(mode==='mistakes' && !mistakesCount()){
+    showModal('🎉 Aucune erreur en attente','Vous avez corrigé toutes vos erreurs ! Les questions ratées lors de vos prochains quiz apparaîtront ici.',[{label:'OK',cls:'btn-primary',action:hideModal}]);
+    return;
+  }
+  const base = modeBasePool(mode, theme);
+  const avail = ALL_SOURCES.filter(k=>base.some(q=>qSources(q).includes(k)));
+  let sel = getLastSources().filter(k=>avail.includes(k));
+  if(!sel.length) sel = [...avail];
+  sourcePick = {mode, theme, base, avail, sel:new Set(sel)};
+  document.getElementById('source-sub').textContent = modeLabel(mode, theme) + (MODE_CONFIG[mode]?.time ? ' · chrono 45 min' : ' · sans chrono');
+  renderSourcePicker();
+  document.getElementById('source-overlay').classList.add('show');
 }
-function renderSourceFilter(){
-  const box=document.getElementById('source-chips'); if(!box) return;
-  const f=getSourceFilter();
-  box.innerHTML=SOURCES.map(s=>{
-    const n=QUESTIONS.filter(q=>qSources(q).includes(s.key)).length;
-    return `<button class="source-chip ${f.includes(s.key)?'on':''}" onclick="toggleSource('${s.key}')">${f.includes(s.key)?'✓ ':''}${s.label}<span class="n">${n}</span></button>`;
-  }).join('');
-  const n=questionPool().length;
-  document.getElementById('source-filter-count').textContent = n===QUESTIONS.length ? `Toutes les questions (${n})` : `${n} question${n>1?'s':''} sélectionnée${n>1?'s':''} sur ${QUESTIONS.length}`;
+function closeSourcePicker(){ document.getElementById('source-overlay').classList.remove('show'); sourcePick=null; }
+function toggleSourcePick(key){
+  const p=sourcePick; if(!p) return;
+  if(key==='all'){ const allOn = p.avail.every(k=>p.sel.has(k)); p.sel = new Set(allOn?[]:p.avail); }
+  else if(p.avail.includes(key)){ p.sel.has(key)?p.sel.delete(key):p.sel.add(key); }
+  renderSourcePicker();
+}
+function renderSourcePicker(){
+  const p=sourcePick; if(!p) return;
+  const isMistakes = p.mode==='mistakes';
+  const unit = isMistakes ? 'erreur' : 'question';
+  const cnt = k=>p.base.filter(q=>qSources(q).includes(k)).length;
+  const allOn = p.avail.length && p.avail.every(k=>p.sel.has(k));
+  const row = (key,label,n,on,disabled,extra='') => `<div class="source-opt ${on?'on':''} ${disabled?'disabled':''} ${extra}" onclick="${disabled?'':`toggleSourcePick('${key}')`}">
+      <span class="source-check">${on?'✓':''}</span><span class="lbl">${label}</span><span class="n">${n} ${unit}${n>1?'s':''}</span></div>`;
+  document.getElementById('source-options').innerHTML =
+    row('all','✨ Toutes les sources', p.base.length, allOn, false, 'all') +
+    SOURCES.map(x=>row(x.key, x.label, cnt(x.key), p.sel.has(x.key), !p.avail.includes(x.key))).join('');
+  const f=[...p.sel];
+  const pool = p.base.filter(q=>inSources(q,f));
+  const cfg = MODE_CONFIG[p.mode]||{};
+  const target = cfg.count || pool.length;
+  let total='', warn='';
+  if(!f.length){ total='Choisissez au moins une source.'; }
+  else if(isMistakes){ total=`${pool.length} erreur${pool.length>1?'s':''} à retravailler`; }
+  else {
+    total = `${Math.min(target,pool.length)} question${Math.min(target,pool.length)>1?'s':''} tirée${Math.min(target,pool.length)>1?'s':''} parmi ${pool.length}`;
+    if(pool.length<target) warn=`Pas assez de questions pour en avoir ${target} : la partie en comptera ${pool.length}.`;
+    if(cfg.level && !f.includes('extra')) warn += (warn?' ':'')+"Sans les complémentaires, l'examen n'aura pas de mises en situation.";
+  }
+  document.getElementById('source-total').textContent=total;
+  document.getElementById('source-warn').textContent=warn;
+  const btn=document.getElementById('source-launch'); btn.disabled=!f.length || !pool.length;
+}
+function launchWithSources(){
+  const p=sourcePick; if(!p || !p.sel.size) return;
+  const f=ALL_SOURCES.filter(k=>p.sel.has(k));
+  // mémoriser le choix ; « toutes » disponibles pour ce mode = toutes les sources
+  const remember = p.avail.every(k=>p.sel.has(k)) ? [...ALL_SOURCES] : f;
+  try{ localStorage.setItem('cq_sources', JSON.stringify(remember)); }catch(e){}
+  closeSourcePicker();
+  startQuiz(p.mode, p.theme, remember);
 }
 function sourceHTML(q){
   if(!q) return '';
@@ -1173,7 +1241,7 @@ async function loadMistakes(){
   localState.mistakes = {};
   (data||[]).forEach(m=>{ if(QUESTION_IDS.has(m.question_id)) localState.mistakes[m.question_id]=m.wrong_count; });
 }
-function mistakesCount(){ return QUESTIONS.filter(q=>localState.mistakes[q.id] && inSourceFilter(q)).length; }
+function mistakesCount(){ return QUESTIONS.filter(q=>localState.mistakes[q.id]).length; }
 function updateMistakesBadge(){
   const n = mistakesCount(), b = document.getElementById('mistakes-badge');
   if(!b) return;
@@ -1219,7 +1287,6 @@ async function loadMenuData(){
   const mins=Math.round(localState.totalTimePlayed/60);
   document.getElementById('ms-time').textContent=mins>=60?`${Math.floor(mins/60)}h${mins%60}m`:`${mins}m`;
   updateMistakesBadge();
-  renderSourceFilter();
 }
 
 function getLevel(){
@@ -1240,7 +1307,7 @@ async function checkSavedGame(){
   const {data} = await db.from('saved_games').select('*').eq('user_id',currentUser.id).single();
   if(data){
     const s = data.quiz_state;
-    document.getElementById('saved-banner-sub').textContent=`${modeLabel(s.mode,s.theme)} · Question ${s.current+1}/${s.questionData.length}`;
+    document.getElementById('saved-banner-sub').textContent=`${modeLabel(s.mode,s.theme)} · Question ${s.current+1}/${s.questionData.length} · Sources : ${s.sources?sourcesLabel(s.sources):'Toutes les sources'}`;
     document.getElementById('saved-banner').style.display='flex';
     quiz._savedData = data;
   } else {
@@ -1257,10 +1324,11 @@ async function resumeSavedGame(){
   quiz.verified = s.verified || new Array(s.questionData.length).fill(false);
   quiz.mode = s.mode;
   quiz.theme = s.theme;
+  quiz.sources = normSources(s.sources);
   quiz.timeLimit = s.timeLimit;
   quiz.savedId = quiz._savedData.id;
   quiz.startTime = Date.now() - (s.elapsedMs||0);
-  lastMode = s.mode; lastTheme = s.theme;
+  lastMode = s.mode; lastTheme = s.theme; lastSources = quiz.sources;
   document.getElementById('saved-banner').style.display='none';
   showScreen('screen-quiz');
   if(quiz.timeLimit>0){
@@ -1282,6 +1350,7 @@ async function saveGame(){
     verified: quiz.verified,
     mode: quiz.mode,
     theme: quiz.theme,
+    sources: quiz.sources,
     timeLimit: quiz.timeLimit,
     elapsedMs: Date.now()-quiz.startTime
   };
@@ -1309,11 +1378,11 @@ const THEME_ICONS = {republique:'🏛️',institutions:'⚖️',droits:'📜',hi
 function renderThemePicker(){
   const container = document.getElementById('theme-cards-container');
   container.innerHTML = THEMES.map(t=>{
-    const count = questionPool().filter(q=>q.theme===t.key).length;
+    const count = QUESTIONS.filter(q=>q.theme===t.key).length;
     const ts = localState.themeStats[t.key];
     const pct = ts&&ts.total>0?Math.round(ts.correct/ts.total*100):null;
     const pctHtml = pct!==null?`<div class="theme-pick-pct" style="color:${pct>=80?'#86efac':pct>=60?'#fcd34d':'#fca5a5'}">${pct}% de réussite</div>`:'<div class="theme-pick-pct" style="color:#475569">Pas encore joué</div>';
-    return `<div class="theme-pick-card" style="border-color:${t.border};background:${t.color}20" onclick="startQuiz('thematic','${t.key}')">
+    return `<div class="theme-pick-card" style="border-color:${t.border};background:${t.color}20" onclick="openSourcePicker('thematic','${t.key}')">
       <span class="theme-pick-icon">${t.icon}</span>
       <div class="theme-pick-name">${t.label}</div>
       <div class="theme-pick-count">${count} questions disponibles</div>
@@ -1373,8 +1442,8 @@ function pickFresh(pool, n, excludeIds){
   return cand.slice(0,n);
 }
 
-function buildExam(level){
-  const pool = questionPool().filter(q=>q.levels.includes(level));
+function buildExam(level, sources){
+  const pool = questionPool(sources).filter(q=>q.levels.includes(level));
   const used = new Set(); const out = [];
   const take = (arr,n)=>{ const p=pickFresh(arr,n,used); p.forEach(q=>{used.add(q.id); out.push(q);}); return p.length; };
   for(const b of EXAM_BLUEPRINT){
@@ -1408,26 +1477,29 @@ function prepareQuestion(q, targetPos){
   return {q, shuffledAnswers, correctShuffledIndex: shuffledAnswers.indexOf(correct)};
 }
 
-function startQuiz(mode, theme=null){
-  clearInterval(quiz.timerInterval);
+function startQuiz(mode, theme=null, sources=null){
   if(mode==='thematic' && !theme) theme = lastTheme;
-  lastMode = mode; lastTheme = theme;
+  if(!sources) sources = lastSources;
+  if(!sources){ openSourcePicker(mode, theme); return; }
+  sources = normSources(sources);
+  clearInterval(quiz.timerInterval);
+  lastMode = mode; lastTheme = theme; lastSources = sources;
   const cfg = MODE_CONFIG[mode] || MODE_CONFIG.exam;
   let selected, timeLimit = cfg.time;
 
   if(cfg.level){
-    selected = buildExam(cfg.level);
+    selected = buildExam(cfg.level, sources);
   } else if(mode==='mistakes'){
     // Les plus souvent ratées d'abord, mélangées à égalité
-    selected = shuffle(questionPool().filter(q=>localState.mistakes[q.id]))
+    selected = shuffle(questionPool(sources).filter(q=>localState.mistakes[q.id]))
       .sort((a,b)=>(localState.mistakes[b.id]||0)-(localState.mistakes[a.id]||0));
     if(!selected.length){ showModal('🎉 Aucune erreur en attente','Vous avez corrigé toutes vos erreurs ! Les questions ratées lors de vos prochains quiz apparaîtront ici.',[{label:'Retour au menu',cls:'btn-primary',action:()=>{hideModal();showMenu();}}]); return; }
   } else if(mode==='thematic'){
-    selected = pickFresh(questionPool().filter(q=>q.theme===theme), cfg.count);
+    selected = pickFresh(questionPool(sources).filter(q=>q.theme===theme), cfg.count);
   } else {
-    selected = pickFresh(questionPool(), cfg.count);
+    selected = pickFresh(questionPool(sources), cfg.count);
   }
-  if(!selected.length){ showModal('Aucune question','Aucune question ne correspond à ce mode avec les sources sélectionnées. Ajoutez une source dans le filtre « Source des questions ».',[{label:'OK',cls:'btn-primary',action:hideModal}]); return; }
+  if(!selected.length){ showModal('Aucune question','Aucune question ne correspond à ce mode avec les sources choisies. Relancez le mode en ajoutant une source.',[{label:'OK',cls:'btn-primary',action:hideModal}]); return; }
   markSeen(selected.map(q=>q.id));
 
   const positions = balancedPositions(selected.length);
@@ -1438,6 +1510,7 @@ function startQuiz(mode, theme=null){
   quiz.startTime = Date.now();
   quiz.mode = mode;
   quiz.theme = theme;
+  quiz.sources = sources;
   quiz.timeLimit = timeLimit;
   quiz.savedId = null;
 
@@ -1592,6 +1665,7 @@ async function endQuiz(){
       time_seconds:elapsed,
       mode:quiz.mode,
       theme:quiz.theme,
+      sources:quiz.sources||null,
       passed,
       answers:sessionAnswers
     }).select().single();
@@ -1617,7 +1691,7 @@ async function endQuiz(){
     await loadLocalState();
   }
 
-  showResults({score:correctCount,total,time:elapsed,mode:quiz.mode,theme:quiz.theme,answers:sessionAnswers,passed});
+  showResults({score:correctCount,total,time:elapsed,mode:quiz.mode,theme:quiz.theme,sources:quiz.sources,answers:sessionAnswers,passed});
 }
 
 // ════════════════════════════════════════════════════
@@ -1633,7 +1707,7 @@ function showResults(session){
 
   document.getElementById('res-emoji').textContent=pct>=90?'🏆':pct>=80?'🎉':pct>=60?'📚':'💪';
   document.getElementById('res-title').textContent=pass?'Félicitations !':'Continuez vos efforts !';
-  document.getElementById('res-subtitle').textContent=`${modeLabel(session.mode,session.theme)} · ${dateLabel}`;
+  document.getElementById('res-subtitle').textContent=`${modeLabel(session.mode,session.theme)} · ${dateLabel}${session.sources?' · '+sourcesLabel(session.sources):''}`;
   document.getElementById('res-pct').textContent=pct+'%';
   document.getElementById('res-score-label').textContent=`${session.score} / ${session.total}`;
   document.getElementById('res-correct').textContent=session.score;
@@ -1672,7 +1746,7 @@ function showResults(session){
       </div>
       <button class="btn-ghost" style="width:100%;text-align:center" onclick="showMenu()">Retour au menu</button>`
     :`<div class="results-actions-row">
-        <button class="btn-primary" onclick="startQuiz(lastMode)">🔄 Rejouer</button>
+        <button class="btn-primary" onclick="startQuiz(lastMode, lastTheme, lastSources)">🔄 Rejouer</button>
         <button class="btn-secondary" onclick="exportPDF()">📄 Exporter PDF</button>
       </div>
       <button class="btn-ghost" style="width:100%;text-align:center" onclick="showMenu()">Retour au menu</button>`;
@@ -1821,6 +1895,19 @@ function viewSessionDetail(idx){
 // LEADERBOARD
 // ════════════════════════════════════════════════════
 let _lbTab = 'global';
+let _lbSource = 'any';
+// Catégorie de source d'une session ; les parties enregistrées avant le choix des sources comptent comme « Toutes les sources »
+function sessionSourceKey(s){ return s.sources&&s.sources.length ? ALL_SOURCES.filter(k=>s.sources.includes(k)).join('+') : ALL_SOURCES.join('+'); }
+function fillLbSourceSelect(sessions){
+  const sel=document.getElementById('lb-source');
+  const counts={}; sessions.forEach(s=>{const k=sessionSourceKey(s); counts[k]=(counts[k]||0)+1;});
+  const allKey=ALL_SOURCES.join('+');
+  const keys=Object.keys(counts).sort((a,b)=>(a===allKey?-1:b===allKey?1:counts[b]-counts[a]));
+  if(_lbSource!=='any' && !counts[_lbSource]) _lbSource='any';
+  sel.innerHTML=`<option value="any">Toutes catégories confondues (${sessions.length})</option>`+
+    keys.map(k=>`<option value="${k}">${sourcesLabel(k.split('+'))} (${counts[k]})</option>`).join('');
+  sel.value=_lbSource;
+}
 
 function goToLeaderboard(){ showScreen('screen-leaderboard'); switchLbTab('global'); }
 
@@ -1839,7 +1926,7 @@ async function renderLeaderboard(tab){
 
   // Fetch all sessions + profiles
   const [{data:sessions},{data:profiles}] = await Promise.all([
-    db.from('sessions').select('user_id,score,total,time_seconds,mode,theme,passed,date').limit(500),
+    db.from('sessions').select('user_id,score,total,time_seconds,mode,theme,passed,date,sources').limit(2000),
     db.from('profiles').select('id,username')
   ]);
 
@@ -1848,7 +1935,10 @@ async function renderLeaderboard(tab){
   // Build username map from profiles (fallback if username not in session)
   const pMap={};
   (profiles||[]).forEach(p=>pMap[p.id]=p.username);
-  const enriched = sessions.map(s=>({...s, username:s.username||pMap[s.user_id]||'Anonyme'}));
+  fillLbSourceSelect(sessions);
+  const enriched = sessions
+    .filter(s=>_lbSource==='any' || sessionSourceKey(s)===_lbSource)
+    .map(s=>({...s, username:s.username||pMap[s.user_id]||'Anonyme'}));
 
   const myName = localState.username||'';
 
