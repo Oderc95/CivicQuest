@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
-<title>🇫🇷 CivicQuest — Examen Carte de Résident 10 ans</title>
+<title>🇫🇷 CivicQuest — Examen civique (CSP, résident, naturalisation)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -57,6 +57,19 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 .auth-error.show { display:block; }
 .auth-success { background:rgba(34,197,94,.1); border:1px solid rgba(34,197,94,.3); color:#86efac; border-radius:10px; padding:.7rem 1rem; font-size:.85rem; display:none; }
 .auth-success.show { display:block; }
+.auth-link { background:none; border:none; color:#a5b4fc; font-size:.85rem; cursor:pointer; text-decoration:underline; padding:.2rem; font-family:'DM Sans',sans-serif; }
+.auth-link:hover { color:#c7d2fe; }
+.field-hint { font-size:.75rem; color:#64748b; text-transform:none; letter-spacing:0; font-weight:400; }
+.account-wrap { max-width:640px; width:92%; max-height:100vh; overflow-y:auto; padding:2rem 0 3rem; }
+.account-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; gap:1rem; }
+.account-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:1.4rem; margin-bottom:1rem; display:flex; flex-direction:column; gap:.9rem; }
+.account-card h3 { font-size:1rem; color:var(--white); }
+.account-card p { font-size:.85rem; color:var(--muted); line-height:1.5; }
+.account-info-row { display:flex; justify-content:space-between; gap:1rem; font-size:.9rem; border-bottom:1px solid var(--border); padding:.45rem 0; }
+.account-info-row span:first-child { color:var(--muted); }
+.account-info-row span:last-child { color:var(--white); font-weight:600; text-align:right; word-break:break-all; }
+.account-card.danger { border-color:rgba(239,68,68,.35); }
+.email-warning { background:rgba(245,158,11,.1); border:1px solid rgba(245,158,11,.35); color:#fcd34d; border-radius:12px; padding:.8rem 1rem; font-size:.85rem; display:flex; align-items:center; justify-content:space-between; gap:.8rem; flex-wrap:wrap; margin-bottom:1rem; }
 
 /* ── BUTTONS ── */
 .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:white; border:none; border-radius:12px; padding:1rem 2rem; font-family:'Syne',sans-serif; font-size:.95rem; font-weight:700; cursor:pointer; width:100%; letter-spacing:.05em; box-shadow:0 4px 20px rgba(99,102,241,.4); transition:transform .15s, box-shadow .15s; position:relative; overflow:hidden; }
@@ -418,16 +431,108 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
     </div>
     <div class="auth-form" id="auth-form">
       <div class="field-group">
-        <label>Nom d'utilisateur</label>
+        <label id="auth-username-label">Nom d'utilisateur ou email</label>
         <input class="field-input" type="text" id="auth-username" placeholder="ex: marie92" autocomplete="username">
+      </div>
+      <div class="field-group" id="auth-email-group" style="display:none">
+        <label>Email <span class="field-hint">(facultatif, pour récupérer votre mot de passe)</span></label>
+        <input class="field-input" type="email" id="auth-email" placeholder="vous@exemple.fr" autocomplete="email">
       </div>
       <div class="field-group">
         <label>Mot de passe</label>
-        <input class="field-input" type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password">
+        <input class="field-input" type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()">
       </div>
       <div class="auth-error" id="auth-error"></div>
       <div class="auth-success" id="auth-success"></div>
       <button class="btn-primary" id="auth-submit-btn" onclick="submitAuth()">Se connecter</button>
+      <button class="auth-link" id="auth-forgot-link" onclick="showForgotForm(true)">Mot de passe oublié ?</button>
+    </div>
+    <div class="auth-form" id="forgot-form" style="display:none">
+      <p style="font-size:.88rem;color:var(--muted);line-height:1.5">Saisissez l'email associé à votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+      <div class="field-group">
+        <label>Email</label>
+        <input class="field-input" type="email" id="forgot-email" placeholder="vous@exemple.fr" autocomplete="email" onkeydown="if(event.key==='Enter')sendResetEmail()">
+      </div>
+      <div class="auth-error" id="forgot-error"></div>
+      <div class="auth-success" id="forgot-success"></div>
+      <button class="btn-primary" id="forgot-btn" onclick="sendResetEmail()">Envoyer le lien</button>
+      <p style="font-size:.78rem;color:#64748b;line-height:1.5">Vous n'aviez pas renseigné d'email ? La récupération par email n'est pas possible : contactez l'administrateur du site. Pensez ensuite à ajouter un email depuis « Mon compte ».</p>
+      <button class="auth-link" onclick="showForgotForm(false)">← Retour à la connexion</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN: RESET PASSWORD -->
+<div id="screen-reset" class="screen hidden">
+  <div class="inner" style="max-width:440px;width:90%;text-align:center;padding:2.5rem 1.5rem">
+    <h1 class="auth-title" style="font-size:1.8rem">Nouveau mot de passe</h1>
+    <div class="auth-sub">Choisissez votre nouveau mot de passe</div>
+    <div class="auth-form">
+      <div class="field-group"><label>Nouveau mot de passe</label><input class="field-input" type="password" id="reset-pw1" autocomplete="new-password" placeholder="6 caractères minimum"></div>
+      <div class="field-group"><label>Confirmer</label><input class="field-input" type="password" id="reset-pw2" autocomplete="new-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')submitNewPassword()"></div>
+      <div class="auth-error" id="reset-error"></div>
+      <div class="auth-success" id="reset-success"></div>
+      <button class="btn-primary" id="reset-btn" onclick="submitNewPassword()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN: ACCOUNT -->
+<div id="screen-account" class="screen hidden">
+  <div class="account-wrap">
+    <div class="account-header">
+      <h2>👤 Mon compte</h2>
+      <button class="btn-ghost" onclick="showMenu()">Menu</button>
+    </div>
+
+    <div class="account-card">
+      <h3>Informations</h3>
+      <div>
+        <div class="account-info-row"><span>Nom d'utilisateur</span><span id="acc-username">—</span></div>
+        <div class="account-info-row"><span>Email</span><span id="acc-email">—</span></div>
+        <div class="account-info-row"><span>Membre depuis</span><span id="acc-since">—</span></div>
+        <div class="account-info-row"><span>Sessions jouées</span><span id="acc-sessions">0</span></div>
+      </div>
+    </div>
+
+    <div class="account-card">
+      <h3>✉️ Adresse email</h3>
+      <p id="acc-email-help">Votre email sert à récupérer votre mot de passe en cas d'oubli.</p>
+      <div class="field-group"><label>Nouvel email</label><input class="field-input" type="email" id="acc-new-email" placeholder="vous@exemple.fr" autocomplete="email"></div>
+      <div class="auth-error" id="acc-email-error"></div>
+      <div class="auth-success" id="acc-email-success"></div>
+      <button class="btn-primary" id="acc-email-btn" onclick="changeEmail()">Enregistrer l'email</button>
+    </div>
+
+    <div class="account-card">
+      <h3>🔑 Mot de passe</h3>
+      <div class="field-group"><label>Mot de passe actuel</label><input class="field-input" type="password" id="acc-pw-current" autocomplete="current-password"></div>
+      <div class="field-group"><label>Nouveau mot de passe</label><input class="field-input" type="password" id="acc-pw-new" autocomplete="new-password" placeholder="6 caractères minimum"></div>
+      <div class="field-group"><label>Confirmer le nouveau mot de passe</label><input class="field-input" type="password" id="acc-pw-confirm" autocomplete="new-password"></div>
+      <div class="auth-error" id="acc-pw-error"></div>
+      <div class="auth-success" id="acc-pw-success"></div>
+      <button class="btn-primary" id="acc-pw-btn" onclick="changePassword()">Changer le mot de passe</button>
+    </div>
+
+    <div class="account-card">
+      <h3>🏷️ Nom d'utilisateur</h3>
+      <p>Il apparaît dans le classement.</p>
+      <div class="field-group"><label>Nouveau nom d'utilisateur</label><input class="field-input" type="text" id="acc-new-username" autocomplete="off" placeholder="ex: marie92"></div>
+      <div class="auth-error" id="acc-user-error"></div>
+      <div class="auth-success" id="acc-user-success"></div>
+      <button class="btn-primary" id="acc-user-btn" onclick="changeUsername()">Changer le nom</button>
+    </div>
+
+    <div class="account-card">
+      <h3>🔄 Progression</h3>
+      <p>Remet à zéro la mémoire des questions déjà vues sur cet appareil (elles seront à nouveau proposées en priorité normale).</p>
+      <button class="btn-secondary" onclick="resetSeen()">Réinitialiser les questions vues</button>
+    </div>
+
+    <div class="account-card danger">
+      <h3>⚠️ Supprimer mon compte</h3>
+      <p>Supprime définitivement votre compte, vos sessions et vos statistiques.</p>
+      <button class="btn-danger" onclick="deleteAccount()">Supprimer mon compte</button>
     </div>
   </div>
 </div>
@@ -446,8 +551,14 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
       <div class="menu-header-actions">
         <button class="btn-ghost" onclick="goToLeaderboard()">🏆 Classement</button>
         <button class="btn-ghost" onclick="goToStats()">📊 Stats</button>
+        <button class="btn-ghost" onclick="showAccount()">👤 Mon compte</button>
         <button class="btn-ghost" onclick="signOut()">Déconnexion</button>
       </div>
+    </div>
+
+    <div id="email-banner" class="email-warning" style="display:none">
+      <span>✉️ Ajoutez un email à votre compte pour pouvoir récupérer votre mot de passe en cas d'oubli.</span>
+      <button class="btn-secondary" style="padding:.45rem .9rem;font-size:.8rem" onclick="showAccount()">Ajouter un email</button>
     </div>
 
     <div id="saved-banner" class="saved-game-banner" style="display:none">
@@ -508,7 +619,7 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
       <h2>📚 Choisir un thème</h2>
       <button class="btn-ghost" onclick="showMenu()">Menu</button>
     </div>
-    <p class="theme-pick-sub">Sélectionnez le thème sur lequel vous souhaitez vous concentrer. Vous recevrez entre 10 et 15 questions.</p>
+    <p class="theme-pick-sub">Sélectionnez le thème sur lequel vous souhaitez vous concentrer. Vous recevrez jusqu'à 20 questions, en priorité celles que vous avez le moins vues.</p>
     <div class="theme-cards" id="theme-cards-container"></div>
   </div>
 </div>
@@ -638,197 +749,8 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
   </div>
 </div>
 
+<script src="questions.js"></script>
 <script>
-// ════════════════════════════════════════════════════
-// QUESTIONS
-// ════════════════════════════════════════════════════
-const QUESTIONS = [
-  {id:1,theme:"republique",themeLabel:"Valeurs républicaines",question:"Quelle est la devise de la France ?",image:"https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=700&q=80",context:"La devise nationale est inscrite sur tous les bâtiments officiels et les documents de la République.",answers:["Justice, Liberté, Fraternité","Liberté, Égalité, Fraternité","Liberté, Égalité, Solidarité","Unité, Laïcité, Démocratie"],correct:1,explanation:"La devise de la France est « Liberté, Égalité, Fraternité », inscrite dans l'article 2 de la Constitution."},
-  {id:2,theme:"republique",themeLabel:"Valeurs républicaines",question:"Que représente Marianne ?",image:"https://upload.wikimedia.org/wikipedia/commons/thumb/9/93/Flag_of_France_%281794%E2%80%931815%2C_1830%E2%80%931974%2C_2020%E2%80%93present%29.svg/320px-Flag_of_France_%281794%E2%80%931815%2C_1830%E2%80%931974%2C_2020%E2%80%93present%29.svg.png",answers:["La liberté de la presse","La République française et ses valeurs","La déesse de la guerre","La patronne des artisans"],correct:1,explanation:"Marianne est l'allégorie de la République française. Coiffée du bonnet phrygien, elle symbolise Liberté, Égalité, Fraternité."},
-  {id:3,theme:"republique",themeLabel:"Valeurs républicaines",question:"En quelle année la loi de séparation des Églises et de l'État a-t-elle été votée ?",answers:["1789","1848","1905","1958"],correct:2,explanation:"La loi du 9 décembre 1905 institue la séparation des Églises et de l'État, fondement de la laïcité française."},
-  {id:4,theme:"republique",themeLabel:"Valeurs républicaines",question:"Peut-on brûler publiquement un drapeau français ?",answers:["Oui, c'est autorisé par la liberté d'expression","Oui, si c'est lors d'une manifestation déclarée","Non, c'est un délit d'outrage aux symboles nationaux","Non, sauf avec une autorisation préfectorale"],correct:2,explanation:"Brûler le drapeau français est un délit puni par la loi (outrage au drapeau national), même lors d'une manifestation."},
-  {id:5,theme:"republique",themeLabel:"Valeurs républicaines",question:"La répudiation de sa femme est :",answers:["Acceptée si elle est pratiquée dans la culture d'origine","Autorisée sous conditions administratives","Reconnue si elle est prononcée dans un pays tiers","Interdite en France — seul le divorce légal est valable"],correct:3,explanation:"La répudiation est totalement interdite en France. Elle est contraire au principe d'égalité entre les femmes et les hommes."},
-  {id:6,theme:"republique",themeLabel:"Valeurs républicaines",question:"Que dit l'article 1er de la Constitution française ?",answers:["La France est un État souverain et indépendant","La France est une République indivisible, laïque, démocratique et sociale","La France est une monarchie constitutionnelle","La France garantit la liberté de religion avant tout"],correct:1,explanation:"L'article 1er dispose : « La France est une République indivisible, laïque, démocratique et sociale. »"},
-  {id:7,theme:"republique",themeLabel:"Valeurs républicaines",question:"Quels sont les symboles OFFICIELS de la République française ?",answers:["Le coq, la Tour Eiffel, la baguette et la Marseillaise","Le drapeau tricolore, la Marseillaise, Marianne et la devise","Le drapeau, la Tour Eiffel, Marianne et le 14 juillet","La baguette, Marianne, le béret et la Marseillaise"],correct:1,explanation:"Les symboles officiels (art. 2 de la Constitution) sont : le drapeau tricolore, La Marseillaise, Marianne, la devise « Liberté, Égalité, Fraternité » et le 14 juillet."},
-  {id:8,theme:"republique",themeLabel:"Valeurs républicaines",question:"La laïcité impose-t-elle aux agents publics d'être neutres vis-à-vis des usagers ?",answers:["Non, seuls les enseignants sont concernés","Oui, tous les agents publics doivent être neutres et ne peuvent afficher leur religion","Non, la neutralité ne s'applique qu'aux ministres","Oui, mais uniquement dans les hôpitaux et préfectures"],correct:1,explanation:"La laïcité impose la neutralité religieuse à tous les agents publics en exercice. Les usagers, eux, conservent leur liberté religieuse."},
-  {id:9,theme:"republique",themeLabel:"Valeurs républicaines",question:"À l'école publique, qui peut porter des signes religieux très visibles ?",answers:["Tous les élèves","Les professeurs et personnels","Les parents d'élèves (non agents)","Personne"],correct:2,explanation:"Depuis la loi de 2004, les élèves ne peuvent pas porter de signes religieux ostensibles. Les agents non plus. Seuls les parents d'élèves, extérieurs au service, peuvent en porter."},
-  {id:10,theme:"republique",themeLabel:"Valeurs républicaines",question:"Un employeur refuse d'embaucher des femmes dans son entreprise. Que dit la loi ?",answers:["C'est toléré si le poste est physiquement exigeant","C'est autorisé dans le secteur privé","La loi l'interdit strictement : c'est une discrimination à l'embauche","C'est autorisé si l'employeur en informe la mairie"],correct:2,explanation:"Toute discrimination à l'embauche fondée sur le sexe est strictement interdite par le Code du travail et punie par la loi."},
-  {id:11,theme:"republique",themeLabel:"Valeurs républicaines",question:"Quelle est la place de la langue française dans la République ?",answers:["C'est une langue parmi d'autres, sans statut officiel","Le français est la langue officielle de la République (article 2 de la Constitution)","Le latin est la langue officielle en droit","Le français est recommandé mais non obligatoire"],correct:1,explanation:"L'article 2 de la Constitution dispose que « La langue de la République est le français »."},
-  {id:12,theme:"republique",themeLabel:"Valeurs républicaines",question:"Que fait l'État pour lutter contre les discriminations ?",answers:["Il crée des associations religieuses","Il vote des lois, punit les discriminations et dispose du Défenseur des droits","Il finance des partis politiques pour prôner l'égalité","Il publie des chartes non contraignantes"],correct:1,explanation:"L'État vote des lois anti-discriminations et a institué le Défenseur des droits, autorité indépendante chargée de défendre les droits des citoyens."},
-  {id:13,theme:"institutions",themeLabel:"Institutions",question:"Quel est le régime politique de la France aujourd'hui ?",image:"https://images.unsplash.com/photo-1431540015161-0bf868a2d407?w=700&q=80",answers:["La IVe République depuis 1946","La Ve République depuis 1958","Une monarchie constitutionnelle","Une démocratie parlementaire pure"],correct:1,explanation:"La France est une Ve République depuis la Constitution du 4 octobre 1958, régime semi-présidentiel fondé par le général de Gaulle."},
-  {id:14,theme:"institutions",themeLabel:"Institutions",question:"Qui nomme le Premier ministre ?",answers:["L'Assemblée nationale par un vote","Le Sénat","Le président de la République","Les citoyens par référendum"],correct:2,explanation:"Selon l'article 8 de la Constitution, le Premier ministre est nommé par le président de la République."},
-  {id:15,theme:"institutions",themeLabel:"Institutions",question:"Combien de députés composent l'Assemblée nationale ?",answers:["348","577","500","650"],correct:1,explanation:"L'Assemblée nationale est composée de 577 députés, élus pour 5 ans au suffrage universel direct."},
-  {id:16,theme:"institutions",themeLabel:"Institutions",question:"À la fin de son mandat, le président de la République peut-il décider de rester au pouvoir ?",answers:["Oui, s'il remporte un troisième mandat","Non, il ne peut pas faire plus de deux mandats consécutifs","Oui, en cas d'état d'urgence prolongé","Non, le mandat est unique et non renouvelable"],correct:1,explanation:"La Constitution limite à deux mandats consécutifs la présidence de la République."},
-  {id:17,theme:"institutions",themeLabel:"Institutions",question:"Le Parlement est composé de :",answers:["L'Assemblée nationale uniquement","Le Sénat et le Conseil d'État","L'Assemblée nationale et le Sénat","L'Assemblée nationale, le Sénat et le Conseil constitutionnel"],correct:2,explanation:"Le Parlement français est bicaméral : il comprend l'Assemblée nationale (577 députés) et le Sénat (348 sénateurs)."},
-  {id:18,theme:"institutions",themeLabel:"Institutions",question:"Quelle est la durée du mandat du maire ?",answers:["4 ans","5 ans","6 ans","7 ans"],correct:2,explanation:"Le maire est élu par le conseil municipal pour 6 ans (mêmes élections que les conseillers municipaux)."},
-  {id:19,theme:"institutions",themeLabel:"Institutions",question:"Quels sont les trois pouvoirs séparés dans une démocratie ?",answers:["Exécutif, législatif, militaire","Judiciaire, médiatique, exécutif","Exécutif, législatif, judiciaire","Administratif, financier, politique"],correct:2,explanation:"Montesquieu théorisa la séparation des pouvoirs : exécutif (gouverne), législatif (vote les lois), judiciaire (applique les sanctions)."},
-  {id:20,theme:"institutions",themeLabel:"Institutions",question:"Combien y a-t-il de régions en France ?",answers:["13","15","18","22"],correct:2,explanation:"La France compte 18 régions : 13 en France métropolitaine et 5 régions d'outre-mer (Guadeloupe, Martinique, Guyane, La Réunion, Mayotte)."},
-  {id:21,theme:"institutions",themeLabel:"Institutions",question:"Quel est le rôle du Défenseur des droits ?",answers:["Défendre les intérêts de l'État en justice","Veiller au respect des droits, lutter contre les discriminations et défendre les usagers","Contrôler la conformité des lois à la Constitution","Superviser les élections présidentielles"],correct:1,explanation:"Le Défenseur des droits est une autorité constitutionnelle indépendante qui reçoit les réclamations des personnes qui s'estiment lésées."},
-  {id:22,theme:"institutions",themeLabel:"Institutions",question:"Qui peut voter aux élections municipales en France ?",answers:["Uniquement les citoyens français majeurs","Les citoyens français et les ressortissants de l'UE majeurs inscrits","Toute personne résidant en France depuis 5 ans","Les citoyens français et les résidents étrangers majeurs"],correct:1,explanation:"Aux élections municipales, votent les citoyens français majeurs ET les ressortissants de l'UE résidant en France, inscrits sur les listes électorales."},
-  {id:23,theme:"institutions",themeLabel:"Institutions",question:"En quelle année le traité de Maastricht a-t-il été signé ?",answers:["1985","1989","1992","1997"],correct:2,explanation:"Le traité de Maastricht, fondateur de l'Union européenne, a été signé le 7 février 1992 et est entré en vigueur le 1er novembre 1993."},
-  {id:24,theme:"institutions",themeLabel:"Institutions",question:"Quelle est la devise de l'Union européenne ?",answers:["Paix et Prospérité","Unie dans la diversité","Liberté, Justice, Égalité","Unis pour l'Europe"],correct:1,explanation:"La devise officielle de l'Union européenne est « Unie dans la diversité » (adoptée en 2000)."},
-  {id:25,theme:"droits",themeLabel:"Droits & Devoirs",question:"La peine de mort est :",answers:["Autorisée pour les crimes les plus graves","Abolie en France depuis 1981 et inscrite dans la Constitution","Suspendue depuis 2000 mais légalement possible","Réservée aux actes terroristes"],correct:1,explanation:"La peine de mort a été abolie en France par la loi du 9 octobre 1981, portée par Robert Badinter. L'article 66-1 de la Constitution l'interdit désormais."},
-  {id:26,theme:"droits",themeLabel:"Droits & Devoirs",question:"Laquelle de ces citations est inscrite dans la Déclaration des Droits de l'Homme et du Citoyen de 1789 ?",answers:["La France assure à tous la protection sociale","Les hommes naissent et demeurent libres et égaux en droits","La souveraineté appartient au peuple et à ses représentants","Nul ne peut être puni sans procès équitable"],correct:1,explanation:"L'article 1er de la DDHC de 1789 dispose : « Les hommes naissent et demeurent libres et égaux en droits. »"},
-  {id:27,theme:"droits",themeLabel:"Droits & Devoirs",question:"Le recours à l'avortement est-il autorisé en France ?",answers:["Non, il est interdit en France","Oui, uniquement pour raisons médicales","Oui, l'IVG est légale et désormais inscrite dans la Constitution","Oui, mais uniquement jusqu'à 8 semaines de grossesse"],correct:2,explanation:"L'IVG est légale en France depuis la loi Veil de 1975. En mars 2024, le droit à l'avortement a été inscrit dans la Constitution (jusqu'à 14 semaines)."},
-  {id:28,theme:"droits",themeLabel:"Droits & Devoirs",question:"Quelle est l'infraction la plus grave dans la classification française ?",answers:["La contravention","Le délit","Le crime","La faute civile"],correct:2,explanation:"Le droit pénal français classe les infractions en 3 catégories : contraventions (les plus légères), délits, crimes (les plus graves, jugés par la cour d'assises)."},
-  {id:29,theme:"droits",themeLabel:"Droits & Devoirs",question:"Quelle obligation concerne TOUTES les personnes résidant en France, quelle que soit leur nationalité ?",answers:["Voter aux élections","Respecter la loi française","Parler français couramment","Avoir une assurance complémentaire"],correct:1,explanation:"Toute personne présente sur le territoire français — quelle que soit sa nationalité — est tenue de respecter les lois françaises."},
-  {id:30,theme:"droits",themeLabel:"Droits & Devoirs",question:"Que doit faire une victime de violences conjugales ?",answers:["Attendre que la situation s'améliore d'elle-même","Porter plainte auprès de la police ou gendarmerie, appeler le 3919","Contacter uniquement son médecin de famille","Rédiger une lettre recommandée à l'agresseur"],correct:1,explanation:"Une victime de violences doit porter plainte (police/gendarmerie), appeler le 3919 (violences femmes info), le 17 en cas d'urgence."},
-  {id:31,theme:"droits",themeLabel:"Droits & Devoirs",question:"L'État peut-il limiter les droits et libertés ?",answers:["Non, les droits sont absolus et ne peuvent jamais être restreints","Oui, mais seulement par la loi, pour des motifs d'intérêt général, de manière proportionnée","Oui, le gouvernement peut le faire par décret sans passer par la loi","Non, seule la Constitution peut prévoir des limitations"],correct:1,explanation:"L'État peut limiter les droits et libertés, mais uniquement par la loi, pour des raisons d'intérêt général et de manière proportionnée."},
-  {id:32,theme:"droits",themeLabel:"Droits & Devoirs",question:"Jeter un mégot par terre est :",answers:["Autorisé sur la voie publique","Interdit et passible d'amende","Toléré dans les zones non-fumeurs","Interdit uniquement en zone protégée"],correct:1,explanation:"Jeter un mégot sur la voie publique est une infraction (contravention) passible d'une amende de 68 € forfaitaire."},
-  {id:33,theme:"droits",themeLabel:"Droits & Devoirs",question:"Qu'est-ce que le droit de grève ?",answers:["Le droit de refuser tout ordre de son employeur","Le droit pour les salariés de cesser collectivement le travail pour défendre leurs revendications","Le droit pour les syndicats de déclencher des manifestations","Le droit de ne pas travailler le week-end"],correct:1,explanation:"Le droit de grève est constitutionnellement garanti (préambule de 1946). Il permet aux salariés de cesser collectivement le travail pour défendre des revendications."},
-  {id:34,theme:"droits",themeLabel:"Droits & Devoirs",question:"Quel est le numéro d'urgence de la police nationale ?",answers:["15","17","18","112"],correct:1,explanation:"Le 17 est le numéro de la police nationale (et gendarmerie). Le 15 est le SAMU, le 18 les pompiers, le 112 le numéro européen d'urgence."},
-  {id:35,theme:"droits",themeLabel:"Droits & Devoirs",question:"Que contient la Constitution ?",answers:["Uniquement les droits civils et politiques","Les règles d'organisation des pouvoirs publics et les droits fondamentaux","Les règles de fiscalité et de budget de l'État","Les règlements des administrations publiques"],correct:1,explanation:"La Constitution (4 octobre 1958) contient les règles d'organisation des pouvoirs publics. Elle inclut dans son bloc de constitutionnalité la DDHC de 1789."},
-  {id:36,theme:"histoire",themeLabel:"Histoire & Géographie",question:"De quand date l'appel à la Résistance du général de Gaulle ?",image:"https://images.unsplash.com/photo-1551009175-8a68da93d5f9?w=700&q=80",answers:["10 mai 1940","18 juin 1940","25 août 1944","8 mai 1945"],correct:1,explanation:"Le 18 juin 1940, depuis Londres sur la BBC, le général de Gaulle lança son appel à la Résistance contre l'Occupation nazie."},
-  {id:37,theme:"histoire",themeLabel:"Histoire & Géographie",question:"En 1944, qu'est-ce qui a changé pour les femmes françaises ?",answers:["Elles ont obtenu le droit au travail","Elles ont obtenu le droit de vote grâce à l'ordonnance du 21 avril 1944","Elles ont obtenu l'égalité salariale","Elles ont obtenu le droit d'ouvrir un compte bancaire sans autorisation"],correct:1,explanation:"L'ordonnance du 21 avril 1944 a accordé le droit de vote aux femmes françaises. Elles ont voté pour la première fois en avril 1945."},
-  {id:38,theme:"histoire",themeLabel:"Histoire & Géographie",question:"Durant le mandat de quel président la peine de mort a-t-elle été abolie en France ?",answers:["Charles de Gaulle","Georges Pompidou","Valéry Giscard d'Estaing","François Mitterrand"],correct:3,explanation:"La peine de mort a été abolie le 9 octobre 1981 sous la présidence de François Mitterrand, à l'initiative de Robert Badinter."},
-  {id:39,theme:"histoire",themeLabel:"Histoire & Géographie",question:"Que fête-t-on le 8 mai en France ?",answers:["L'armistice de la Première Guerre mondiale (1918)","La victoire des Alliés sur l'Allemagne nazie et la fin de la Seconde Guerre mondiale en Europe","Le débarquement en Normandie (1944)","La fondation de la Ve République (1958)"],correct:1,explanation:"Le 8 mai commémore la victoire des Alliés sur l'Allemagne nazie et la capitulation allemande signée le 8 mai 1945."},
-  {id:40,theme:"histoire",themeLabel:"Histoire & Géographie",question:"Où a eu lieu le débarquement allié en juin 1944 ?",answers:["En Bretagne","En Provence uniquement","En Normandie (6 juin 1944)","Dans le Pas-de-Calais"],correct:2,explanation:"Le débarquement du 6 juin 1944 (D-Day) a eu lieu sur les plages de Normandie. Un second débarquement a eu lieu en Provence en août 1944."},
-  {id:41,theme:"histoire",themeLabel:"Histoire & Géographie",question:"Quelle organisation internationale a été créée en 1945 après la Seconde Guerre mondiale ?",answers:["L'Union européenne","L'OTAN","L'ONU (Organisation des Nations Unies)","La CECA"],correct:2,explanation:"L'ONU a été créée en 1945 dans le but de maintenir la paix internationale et de favoriser la coopération entre les nations."},
-  {id:42,theme:"histoire",themeLabel:"Histoire & Géographie",question:"En quelle année l'euro est-il devenu la monnaie utilisée en France ?",answers:["1999","2000","2002","2004"],correct:2,explanation:"Le 1er janvier 2002, les pièces et billets en euros ont été mis en circulation en France. L'euro était la monnaie scripturale depuis 1999."},
-  {id:43,theme:"histoire",themeLabel:"Histoire & Géographie",question:"Depuis quand les Français élisent-ils le président de la République au suffrage universel direct ?",answers:["Depuis 1848","Depuis 1958","Depuis 1962","Depuis 1965"],correct:2,explanation:"Suite au référendum du 28 octobre 1962, la Constitution fut modifiée pour élire le président au suffrage universel direct. La première élection eut lieu en 1965."},
-  {id:44,theme:"histoire",themeLabel:"Histoire & Géographie",question:"Quel fleuve traverse Paris ?",answers:["La Loire","Le Rhône","La Garonne","La Seine"],correct:3,explanation:"La Seine traverse Paris du sud-est vers le nord-ouest, sur environ 13 km à travers la capitale."},
-  {id:45,theme:"histoire",themeLabel:"Histoire & Géographie",question:"Quelle chaîne de montagnes est située entre la France et l'Espagne ?",answers:["Les Alpes","Les Vosges","Le Massif Central","Les Pyrénées"],correct:3,explanation:"Les Pyrénées forment la frontière naturelle entre la France et l'Espagne, s'étendant sur 430 km de l'Atlantique à la Méditerranée."},
-  {id:46,theme:"histoire",themeLabel:"Histoire & Géographie",question:"Quelle cathédrale parisienne célèbre a subi un grave incendie en 2019 ?",answers:["La Sainte-Chapelle","Notre-Dame de Paris","Le Sacré-Cœur de Montmartre","Saint-Denis"],correct:1,explanation:"Notre-Dame de Paris a été ravagée par un incendie le 15 avril 2019. Après cinq ans de restauration, la cathédrale a rouvert le 7 décembre 2024."},
-  {id:47,theme:"histoire",themeLabel:"Histoire & Géographie",question:"Combien de personnes parlent français dans le monde ?",answers:["Environ 80 millions","Environ 150 millions","Environ 320 millions","Environ 500 millions"],correct:2,explanation:"Selon l'OIF, environ 320 à 330 millions de personnes parlent français dans le monde, sur les 5 continents."},
-  {id:48,theme:"societe",themeLabel:"Vie en société",question:"Quel mariage est reconnu par l'État français ?",answers:["Le mariage religieux (à l'église, à la mosquée, etc.)","Le mariage coutumier ou traditionnel","Seul le mariage civil célébré à la mairie","Le mariage contracté à l'étranger uniquement"],correct:2,explanation:"En France, seul le mariage civil célébré à la mairie a une valeur juridique. Le mariage religieux n'a aucun effet légal sans mariage civil préalable."},
-  {id:49,theme:"societe",themeLabel:"Vie en société",question:"À quel âge commence l'instruction obligatoire des enfants en France ?",answers:["2 ans","3 ans (depuis 2019)","6 ans","7 ans"],correct:1,explanation:"Depuis la loi pour une école de la confiance (2019), l'instruction est obligatoire à partir de 3 ans. L'école maternelle est donc désormais obligatoire."},
-  {id:50,theme:"societe",themeLabel:"Vie en société",question:"Quelle aide permet aux personnes en difficulté financière d'avoir un avocat ?",answers:["L'aide sociale à l'enfance (ASE)","L'aide juridictionnelle","Le revenu de solidarité active (RSA)","La complémentaire santé solidaire (C2S)"],correct:1,explanation:"L'aide juridictionnelle permet aux personnes dont les revenus sont insuffisants de bénéficier d'un avocat pris en charge par l'État."},
-  {id:51,theme:"societe",themeLabel:"Vie en société",question:"Travailler sans être déclaré est :",answers:["Toléré pour les petits travaux","Illégal (travail dissimulé), préjudiciable pour le salarié et puni par la loi","Autorisé pour les emplois de moins de 10h par semaine","Légal si le salaire reste inférieur au SMIC"],correct:1,explanation:"Le travail non déclaré (travail dissimulé) est illégal. Le salarié n'accumule pas de droits sociaux, pas de retraite, et l'employeur risque de lourdes sanctions."},
-  {id:52,theme:"societe",themeLabel:"Vie en société",question:"Quelle est la mission de France Travail ?",answers:["Contrôler les entreprises sur le respect du Code du travail","Aider les demandeurs d'emploi à retrouver un travail et verser les allocations chômage","Financer la formation professionnelle des fonctionnaires","Gérer la retraite des salariés"],correct:1,explanation:"France Travail (anciennement Pôle emploi) accompagne les demandeurs d'emploi dans leur recherche et verse les allocations chômage."},
-  {id:53,theme:"societe",themeLabel:"Vie en société",question:"Quel est l'âge de la majorité en France ?",answers:["16 ans","17 ans","18 ans","21 ans"],correct:2,explanation:"En France, la majorité légale est fixée à 18 ans. À cet âge, le jeune acquiert la pleine capacité juridique civile et politique."},
-  {id:54,theme:"societe",themeLabel:"Vie en société",question:"En cas de divorce, qui exerce l'autorité parentale ?",answers:["Le parent qui a la garde principale de l'enfant","Les deux parents conjointement, en principe","La mère automatiquement","Uniquement si un accord amiable est trouvé"],correct:1,explanation:"Le divorce ne met pas fin à l'autorité parentale. En principe, les deux parents l'exercent conjointement."},
-  {id:55,theme:"societe",themeLabel:"Vie en société",question:"Où faut-il déclarer la naissance d'un enfant ?",answers:["À la préfecture dans les 15 jours","À la mairie du lieu de naissance dans les 5 jours","À la CAF dans la semaine suivante","Au consulat du pays d'origine des parents"],correct:1,explanation:"La naissance doit être déclarée à la mairie du lieu de naissance dans les 5 jours suivants."},
-  {id:56,theme:"societe",themeLabel:"Vie en société",question:"Concernant l'accès aux soins, quelle proposition est correcte ?",answers:["Seuls les citoyens français bénéficient de l'Assurance maladie","Toute personne résidant régulièrement en France a droit à l'Assurance maladie","Les étrangers sans titre de séjour n'ont aucun droit aux soins","L'Assurance maladie est réservée aux salariés"],correct:1,explanation:"Grâce à la Protection universelle maladie (PUMa), toute personne résidant régulièrement en France est couverte."},
-  {id:57,theme:"societe",themeLabel:"Vie en société",question:"Un enfant en situation de handicap a-t-il le droit d'être scolarisé dans une école ordinaire ?",answers:["Non, il doit être orienté vers un établissement spécialisé","Oui, il a le droit d'être scolarisé comme tous les enfants (école inclusive)","Oui, mais uniquement dans le primaire","Cela dépend du type de handicap"],correct:1,explanation:"La loi de 2005 sur le handicap consacre le droit à la scolarisation en milieu ordinaire pour tout enfant handicapé."},
-  {id:58,theme:"societe",themeLabel:"Vie en société",question:"Comment s'appelle le diplôme passé par les élèves à la fin du collège ?",answers:["Le BAC","Le CAP","Le Diplôme National du Brevet (DNB)","Le Certificat d'études primaires"],correct:2,explanation:"Le Diplôme National du Brevet (DNB) est obtenu à la fin de la classe de 3e (collège). Le baccalauréat se passe à la fin du lycée."},
-  {id:59,theme:"institutions",themeLabel:"Institutions",question:"Quel État a quitté l'Union européenne en 2020 ?",answers:["La Norvège","La Suisse","Le Royaume-Uni (Brexit)","La Turquie"],correct:2,explanation:"Le Royaume-Uni a officiellement quitté l'Union européenne le 31 janvier 2020, suite au référendum de juin 2016 (51,9 % pour la sortie)."},
-  {id:60,theme:"histoire",themeLabel:"Histoire & Géographie",question:"En quelle année a commencé la Première Guerre mondiale ?",answers:["1910","1912","1914","1916"],correct:2,explanation:"La Première Guerre mondiale a débuté le 28 juillet 1914 avec la déclaration de guerre de l'Autriche-Hongrie à la Serbie, et s'est terminée le 11 novembre 1918."},
-
-  // ── REPUBLIQUE supplémentaires ──
-  {id:61,theme:"republique",themeLabel:"Valeurs républicaines",pool:"all",question:"Que garantit la liberté d'expression ?",answers:["Exprimer ses opinions librement dans le respect des lois","Dire n'importe quoi sans aucune limite","Un droit réservé aux journalistes","Interdire les propos critiques envers l'État"],correct:0,explanation:"La liberté d'expression permet d'exprimer ses idées librement, mais elle est encadrée par la loi : les propos haineux, diffamatoires ou racistes sont interdits."},
-  {id:62,theme:"republique",themeLabel:"Valeurs républicaines",pool:"all",question:"Qu'est-ce que la liberté d'association ?",answers:["Le droit de créer et rejoindre librement des associations","Une obligation d'adhérer à un syndicat","Une aide financière de l'État aux associations","Le droit de s'absenter du travail pour des réunions"],correct:0,explanation:"La liberté d'association, reconnue par la loi de 1901, permet à toute personne de créer ou rejoindre librement une association sans autorisation préalable."},
-  {id:63,theme:"republique",themeLabel:"Valeurs républicaines",pool:"all",question:"Selon le principe de laïcité, que signifie la neutralité de l'État ?",answers:["L'État ne favorise ni ne pénalise aucune religion","L'État est athée et interdit les religions","Les fonctionnaires ne peuvent avoir aucune religion","L'État impose une religion officielle"],correct:0,explanation:"La neutralité de l'État signifie qu'il ne prend parti pour aucune religion et n'en pénalise aucune. La loi de 1905 en est le fondement."},
-  {id:64,theme:"republique",themeLabel:"Valeurs républicaines",pool:"all",question:"Que garantit le principe de laïcité ?",answers:["La liberté de conscience et l'égalité de tous face à la loi","La primauté du christianisme","L'interdiction de toute pratique religieuse","L'obligation de déclarer sa religion à l'État"],correct:0,explanation:"La laïcité garantit la liberté de conscience (croire ou ne pas croire), la neutralité de l'État et l'égalité de tous les citoyens quelle que soit leur religion."},
-  {id:65,theme:"republique",themeLabel:"Valeurs républicaines",pool:"cr",question:"Qui doit respecter la neutralité religieuse dans une préfecture ?",answers:["Les agents publics en service","Les usagers qui s'y rendent","Tout le monde y compris les visiteurs","Seulement les directeurs"],correct:0,explanation:"Seuls les agents publics en exercice sont soumis à l'obligation de neutralité religieuse. Les usagers, eux, sont libres d'exprimer leurs convictions."},
-  {id:66,theme:"republique",themeLabel:"Valeurs républicaines",pool:"cr",question:"La répudiation est :",answers:["Interdite en France — seul le divorce légal est valable","Acceptée si elle est pratiquée dans la culture d'origine","Autorisée sous conditions administratives","Reconnue si prononcée à l'étranger"],correct:0,explanation:"La répudiation est totalement interdite en France. Elle viole le principe d'égalité entre les femmes et les hommes. Seul le divorce prononcé par un juge est valable."},
-  {id:67,theme:"republique",themeLabel:"Valeurs républicaines",pool:"cr",question:"Que fait l'État pour lutter contre les discriminations ?",answers:["Il vote des lois et dispose du Défenseur des droits","Il crée des associations religieuses","Il finance des partis politiques pour l'égalité","Il publie des chartes non contraignantes"],correct:0,explanation:"L'État vote des lois anti-discrimination et a institué le Défenseur des droits, autorité indépendante chargée de défendre les droits des citoyens."},
-  {id:68,theme:"republique",themeLabel:"Valeurs républicaines",pool:"all",question:"Qu'est-ce que la liberté de circulation ?",answers:["Le droit de se déplacer librement sur le territoire","L'obligation de déclarer son domicile à la police","Le droit d'entrer en France sans titre de séjour","Le droit de ne pas avoir de passeport"],correct:0,explanation:"La liberté de circulation est un droit fondamental qui permet à toute personne de se déplacer librement sur le territoire national et de le quitter."},
-  {id:69,theme:"republique",themeLabel:"Valeurs républicaines",pool:"cr",question:"Parmi ces propositions, laquelle constitue une participation citoyenne ?",answers:["Voter aux élections","Refuser de payer ses impôts","Ne pas respecter la loi","Ignorer les convocations officielles"],correct:0,explanation:"Voter est un acte de participation citoyenne fondamental. D'autres formes existent : s'engager dans une association, participer à des consultations publiques, etc."},
-  {id:70,theme:"republique",themeLabel:"Valeurs républicaines",pool:"all",question:"Qu'est-ce que la liberté selon la Déclaration des droits de l'homme ?",answers:["Le droit de faire tout ce qui ne nuit pas à autrui","Le droit de faire ce qu'on veut sans aucune limite","L'absence totale de règles","L'indépendance vis-à-vis des lois"],correct:0,explanation:"La DDHC de 1789 définit la liberté comme « le pouvoir de faire tout ce qui ne nuit pas à autrui. » Elle a donc des limites fixées par la loi."},
-  {id:71,theme:"republique",themeLabel:"Valeurs républicaines",pool:"all",question:"Quel animal est un symbole non officiel de la France ?",answers:["Le coq gaulois","L'aigle royal","Le lion de Bourgogne","Le taureau camargais"],correct:0,explanation:"Le coq gaulois est un symbole traditionnel de la France, sans statut constitutionnel officiel, mais très présent dans les armoiries et emblèmes sportifs."},
-  {id:72,theme:"republique",themeLabel:"Valeurs républicaines",pool:"cr",question:"En application de la liberté individuelle, quelle proposition est correcte ?",answers:["Chacun est libre de ses choix de vie tant qu'il respecte les lois","On peut forcer quelqu'un à croire en une religion","On peut imposer ses convictions à ses enfants contre leur gré","La liberté individuelle prime sur toutes les lois"],correct:0,explanation:"La liberté individuelle garantit l'autonomie de chaque personne dans ses choix personnels, dans le respect des lois et des droits d'autrui."},
-  {id:73,theme:"republique",themeLabel:"Valeurs républicaines",pool:"cr",question:"Concernant la pratique de la religion, quelle proposition est correcte ?",answers:["Chacun est libre de pratiquer une religion ou de n'en avoir aucune","Pratiquer une religion est obligatoire","L'État impose une religion officielle","Les religions non chrétiennes sont interdites"],correct:0,explanation:"La liberté de religion est garantie par la laïcité : chacun peut croire ou ne pas croire, et changer de religion à tout moment."},
-  {id:74,theme:"republique",themeLabel:"Valeurs républicaines",pool:"cr",question:"Les impôts permettent de financer les dépenses publiques. Quelle proposition est correcte ?",answers:["Payer ses impôts est une obligation légale pour tous","Les impôts sont facultatifs si on est pauvre","Seuls les riches paient des impôts","Les étrangers en règle ne paient aucun impôt"],correct:0,explanation:"Payer ses impôts est une obligation civique pour tous les résidents. Ils financent les services publics : école, hôpitaux, routes, sécurité, etc."},
-  {id:75,theme:"republique",themeLabel:"Valeurs républicaines",pool:"cr",question:"Peut-on brûler publiquement un drapeau français ?",answers:["Non, c'est un délit d'outrage aux symboles nationaux","Oui, c'est autorisé par la liberté d'expression","Oui lors d'une manifestation déclarée","Non sauf autorisation préfectorale"],correct:0,explanation:"Brûler le drapeau français est un délit d'outrage aux symboles nationaux, puni par le Code pénal, même lors d'une manifestation."},
-
-  // ── INSTITUTIONS supplémentaires ──
-  {id:76,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Qu'est-ce que l'État de droit ?",answers:["Un État où tous, y compris les dirigeants, sont soumis à la loi","Un État dirigé exclusivement par des juristes","Un État où seuls les citoyens respectent la loi","Un État sans constitution écrite"],correct:0,explanation:"Dans un État de droit, nul n'est au-dessus de la loi, y compris les gouvernants. Les droits fondamentaux sont garantis et le juge est indépendant."},
-  {id:77,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Le président de la République a commis un crime. Quelle proposition est correcte ?",answers:["Il peut être destitué par la Haute Cour puis jugé","Il est totalement immunisé à vie","Il peut être arrêté immédiatement par la police","Il est jugé par le Sénat uniquement"],correct:0,explanation:"La Constitution prévoit que le président peut être destitué par la Haute Cour (Parlement réuni) en cas de manquement à ses devoirs, puis jugé pénalement."},
-  {id:78,theme:"institutions",themeLabel:"Institutions",pool:"all",question:"Quelle est la durée du mandat du maire ?",answers:["6 ans","4 ans","5 ans","7 ans"],correct:0,explanation:"Le maire est élu par le conseil municipal pour 6 ans, lors des élections municipales."},
-  {id:79,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Quel est le rôle du gouvernement ?",answers:["Conduire la politique de la nation et mettre en œuvre les lois","Voter les lois","Juger les infractions","Élire le président de la République"],correct:0,explanation:"Le gouvernement, conduit par le Premier ministre, détermine et conduit la politique de la nation. Il dispose de l'administration et des forces armées."},
-  {id:80,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Quel est le rôle du Premier ministre ?",answers:["Diriger l'action du gouvernement sous l'autorité du président","Élire les ministres","Présider l'Assemblée nationale","Ratifier seul les traités internationaux"],correct:0,explanation:"Le Premier ministre dirige l'action du gouvernement, coordonne les ministres et assure l'exécution des lois. Il réside à l'Hôtel de Matignon."},
-  {id:81,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Qui est le chef du gouvernement ?",answers:["Le Premier ministre","Le président de la République","Le président du Sénat","Le président de l'Assemblée nationale"],correct:0,explanation:"Le Premier ministre est le chef du gouvernement. Il est nommé par le président de la République et dirige l'action des ministres."},
-  {id:82,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Qu'est-ce que l'Hôtel de Matignon ?",answers:["La résidence officielle du Premier ministre","Le palais du président de la République","Le siège du Parlement","La résidence des ambassadeurs"],correct:0,explanation:"L'Hôtel de Matignon, dans le 7e arrondissement de Paris, est la résidence et le bureau officiel du Premier ministre depuis 1935."},
-  {id:83,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Quel est le rôle principal des communes ?",answers:["Gérer les services de proximité (état civil, urbanisme, écoles)","Voter les lois régionales","Percevoir l'impôt sur le revenu","Gérer les universités"],correct:0,explanation:"Les communes gèrent les services publics locaux : état civil, école primaire, urbanisme, voirie communale, et sont le premier niveau de démocratie locale."},
-  {id:84,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Quel est le rôle principal du département ?",answers:["Action sociale, routes, collèges","Voter les lois régionales","Percevoir la TVA","Gérer les lycées et universités"],correct:0,explanation:"Le département gère l'action sociale (aide aux personnes âgées, handicapées, enfance), les routes départementales et les collèges."},
-  {id:85,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Combien y a-t-il de communes environ en France ?",answers:["Environ 35 000","Environ 10 000","Environ 50 000","Environ 100 000"],correct:0,explanation:"La France compte environ 35 000 communes, ce qui en fait le pays d'Europe ayant le plus grand nombre de communes."},
-  {id:86,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Quel traité a fondé l'Union européenne ?",answers:["Le traité de Maastricht (1992)","Le traité de Rome (1957)","Le traité de Lisbonne (2007)","Le traité de Paris (1951)"],correct:0,explanation:"Le traité de Maastricht, signé le 7 février 1992, a fondé l'Union européenne et institué la citoyenneté européenne et l'euro."},
-  {id:87,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Quel est l'hymne de l'Union européenne ?",answers:["L'Ode à la joie de Beethoven","La Marseillaise","God Save the King","L'Hymne européen"],correct:0,explanation:"L'hymne officiel de l'Union européenne est le prélude de l'Ode à la joie de la 9e Symphonie de Ludwig van Beethoven."},
-  {id:88,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"De quoi est composé le drapeau européen ?",answers:["12 étoiles dorées sur fond bleu","24 étoiles sur fond bleu","12 étoiles blanches sur fond rouge","6 étoiles sur fond blanc"],correct:0,explanation:"Le drapeau européen représente 12 étoiles dorées disposées en cercle sur fond bleu. Le nombre 12 symbolise la perfection et l'unité."},
-  {id:89,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Où est le siège du Parlement européen ?",answers:["À Strasbourg (séances plénières) et Bruxelles (commissions)","À Paris","À Bruxelles uniquement","À Luxembourg"],correct:0,explanation:"Le Parlement européen tient ses séances plénières à Strasbourg et ses travaux de commission à Bruxelles. Le Secrétariat général est à Luxembourg."},
-  {id:90,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Où est le siège de la Commission européenne ?",answers:["À Bruxelles","À Strasbourg","À Paris","À Francfort"],correct:0,explanation:"La Commission européenne, organe exécutif de l'UE, a son siège à Bruxelles. Elle propose les lois européennes et veille à leur application."},
-  {id:91,theme:"institutions",themeLabel:"Institutions",pool:"all",question:"En quelle année a été créée la Communauté Économique Européenne (CEE) ?",answers:["1957","1945","1992","1951"],correct:0,explanation:"La CEE a été créée par le traité de Rome du 25 mars 1957. Elle est devenue l'Union européenne avec le traité de Maastricht en 1992."},
-  {id:92,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Combien y a-t-il de départements en France ?",answers:["101 (96 en métropole + 5 outre-mer)","96","100","110"],correct:0,explanation:"La France compte 101 départements : 96 en métropole (dont la Corse) et 5 départements d'outre-mer (Guadeloupe, Martinique, Guyane, La Réunion, Mayotte)."},
-  {id:93,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Pourquoi sépare-t-on les trois pouvoirs dans une démocratie ?",answers:["Pour éviter la concentration du pouvoir et protéger les libertés","Pour ralentir les décisions politiques","Pour permettre au roi de gouverner","Pour que chaque pouvoir ignore les autres"],correct:0,explanation:"La séparation des pouvoirs (Montesquieu, 1748) vise à éviter le despotisme : aucun organe ne cumule les pouvoirs exécutif, législatif et judiciaire."},
-  {id:94,theme:"institutions",themeLabel:"Institutions",pool:"cr",question:"Est-ce que le vote est obligatoire en France ?",answers:["Non, le vote est un droit mais pas une obligation","Oui, tous les citoyens doivent voter","Oui, sous peine d'amende","Non, sauf aux élections présidentielles"],correct:0,explanation:"En France, le vote est un droit et un acte civique, mais il n'est pas légalement obligatoire. L'abstention n'est pas sanctionnée."},
-  {id:95,theme:"institutions",themeLabel:"Institutions",pool:"all",question:"Combien d'États font partie de l'Union européenne ?",answers:["27 depuis le Brexit de 2020","28","25","30"],correct:0,explanation:"Depuis le retrait du Royaume-Uni le 31 janvier 2020 (Brexit), l'Union européenne compte 27 États membres."},
-
-  // ── DROITS supplémentaires ──
-  {id:96,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Qu'est-ce que la Constitution ?",answers:["La loi fondamentale organisant les pouvoirs et garantissant les droits","Un simple règlement administratif","Un traité international","La liste des lois ordinaires"],correct:0,explanation:"La Constitution est la loi suprême de l'État. Toutes les autres lois doivent lui être conformes. En France, c'est celle du 4 octobre 1958."},
-  {id:97,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Que garantit la liberté de la presse ?",answers:["Le droit d'informer et de critiquer librement","L'obligation de soutenir le gouvernement","L'interdiction de critiquer les personnes publiques","Le droit de publier des informations fausses"],correct:0,explanation:"La liberté de la presse permet aux journalistes d'informer et de critiquer sans censure préalable. Elle est garantie en France depuis la loi du 29 juillet 1881."},
-  {id:98,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Que prévoit la Charte de l'environnement (2004) ?",answers:["Le droit de vivre dans un environnement sain et le devoir de le protéger","L'interdiction de polluer uniquement pour les entreprises","Le droit de ne pas payer la collecte des ordures","L'obligation de planter des arbres"],correct:0,explanation:"La Charte de l'environnement, intégrée à la Constitution en 2004, reconnaît le droit à un environnement sain et le devoir de participer à sa préservation."},
-  {id:99,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Que signifie le droit de manifester ?",answers:["Le droit de se rassembler pour exprimer ses opinions dans le respect des règles","Le droit de bloquer les routes sans autorisation","Le droit de violer les lois pendant une manifestation","L'obligation d'obtenir une autorisation présidentielle"],correct:0,explanation:"Le droit de manifester est constitutionnellement garanti. Les manifestations sur la voie publique doivent être déclarées à la préfecture ou mairie."},
-  {id:100,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Quel texte est le plus difficile à modifier en France ?",answers:["La Constitution","Une loi ordinaire","Un décret","Un règlement ministériel"],correct:0,explanation:"La Constitution est la norme suprême. Sa révision nécessite un vote du Parlement (3/5 des suffrages) ou un référendum, selon l'article 89."},
-  {id:101,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Qui peut demander à avorter en France ?",answers:["Toute femme enceinte sans condition de nationalité","Seulement les femmes françaises","Uniquement avec l'accord du médecin généraliste","Les femmes mariées uniquement"],correct:0,explanation:"L'IVG est un droit garanti à toute femme enceinte, quelle que soit sa nationalité. Depuis 2024, ce droit est inscrit dans la Constitution."},
-  {id:102,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Concernant l'utilisation des réseaux sociaux, quelle proposition est correcte ?",answers:["Les mêmes lois s'appliquent en ligne : haine et diffamation sont interdites","On peut tout dire en ligne sous couvert d'anonymat","Les réseaux sociaux ne sont pas soumis aux lois françaises","L'anonymat protège de toute poursuite juridique"],correct:0,explanation:"Les lois sur la liberté d'expression s'appliquent aussi en ligne. Propos haineux, diffamatoires ou menaçants sur internet sont poursuivis pénalement."},
-  {id:103,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Pour quel motif peut-on légalement limiter la liberté d'expression ?",answers:["Pour protéger d'autres droits (dignité, sécurité, ordre public)","Pour défendre les intérêts d'un parti politique","Pour éviter les critiques du gouvernement","Pour protéger les seules croyances religieuses"],correct:0,explanation:"La liberté d'expression peut être limitée par la loi pour protéger l'ordre public, la dignité, la vie privée ou lutter contre les discours haineux."},
-  {id:104,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Quel est un exemple d'assistance à personne en danger ?",answers:["Appeler les secours lorsqu'on voit quelqu'un blessé","Passer son chemin pour éviter les ennuis","Appeler ses amis avant les secours","Attendre que d'autres personnes interviennent"],correct:0,explanation:"Ne pas porter secours à une personne en danger est un délit pénal en France. Il faut alerter les secours (15, 18 ou 112) ou intervenir sans se mettre en danger."},
-  {id:105,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Quelle proposition représente un exemple de crime ?",answers:["Un meurtre prémédité (assassinat)","Un vol à l'étalage","Une insulte en public","Un stationnement interdit"],correct:0,explanation:"Le crime est l'infraction la plus grave : meurtre, viol, trafic de stupéfiants... Il est jugé par la cour d'assises et passible de longues peines d'emprisonnement."},
-  {id:106,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Quelle proposition représente un exemple de délit ?",answers:["Conduire en état d'ivresse","Un assassinat","Jeter un papier par terre","Dépasser de 5 km/h"],correct:0,explanation:"Le délit est une infraction intermédiaire (entre contravention et crime). La conduite en état d'ivresse, le vol, les violences légères en sont des exemples."},
-  {id:107,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"S'agissant des déchets, quelle proposition est correcte ?",answers:["Il faut les trier et les déposer dans les points de collecte adaptés","On peut les jeter n'importe où dans sa commune","Les déchets électroniques se jettent en poubelle normale","Brûler ses déchets dans son jardin est autorisé"],correct:0,explanation:"Le tri des déchets est obligatoire. Les déchets encombrants ou dangereux (électroménager, batteries) doivent être déposés en déchetterie."},
-  {id:108,theme:"droits",themeLabel:"Droits & Devoirs",pool:"cr",question:"Que signifie la dignité humaine ?",answers:["Chaque personne a une valeur intrinsèque qui doit être respectée","La supériorité d'une nation sur les autres","Le droit à un logement de luxe","L'obligation d'être poli en public"],correct:0,explanation:"La dignité humaine est un principe fondamental : chaque être humain possède une valeur en soi qui ne peut être niée, quelle que soit sa condition."},
-
-  // ── HISTOIRE supplémentaires ──
-  {id:109,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quel était le surnom de Louis XIV ?",answers:["Le Roi-Soleil","Le Grand Dauphin","Le Bien-Aimé","Le Lion de France"],correct:0,explanation:"Louis XIV (1638–1715) était surnommé le « Roi-Soleil ». Son règne de 72 ans est le plus long de l'histoire de France. Il a bâti Versailles."},
-  {id:110,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quel roi de France a été exécuté pendant la Révolution française ?",answers:["Louis XVI","Louis XIV","Louis XVIII","Charles X"],correct:0,explanation:"Louis XVI a été guillotiné le 21 janvier 1793 sur la place de la Révolution à Paris, marquant la fin de la monarchie absolue en France."},
-  {id:111,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"En quelle année Napoléon Ier est-il devenu empereur ?",answers:["1804","1789","1815","1799"],correct:0,explanation:"Napoléon Bonaparte s'est fait couronner empereur des Français le 2 décembre 1804 à Notre-Dame de Paris, en présence du pape Pie VII."},
-  {id:112,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"all",question:"En quelle année a débuté la Révolution française ?",answers:["1789","1793","1799","1815"],correct:0,explanation:"La Révolution française a débuté en 1789 avec la prise de la Bastille le 14 juillet. Elle a mis fin à l'Ancien Régime et établi les bases de la République."},
-  {id:113,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quel régime politique a remplacé la monarchie en 1792 ?",answers:["La Première République","L'Empire","La Monarchie constitutionnelle","La Commune de Paris"],correct:0,explanation:"La Première République a été proclamée le 21 septembre 1792, après la chute de Louis XVI. La France a connu 5 Républiques depuis lors."},
-  {id:114,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Combien de Républiques la France a-t-elle connues ?",answers:["5","3","4","6"],correct:0,explanation:"La France a connu 5 Républiques : 1re (1792), 2e (1848), 3e (1870), 4e (1946) et 5e (1958, actuelle, fondée par de Gaulle)."},
-  {id:115,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"all",question:"Qui a rendu l'école gratuite, laïque et obligatoire en France ?",answers:["Jules Ferry (lois de 1881-1882)","Napoléon Bonaparte","Victor Hugo","Émile Zola"],correct:0,explanation:"Jules Ferry, ministre de l'Instruction publique, a instauré l'école primaire gratuite (1881), laïque et obligatoire (1882), socle de la méritocratie républicaine."},
-  {id:116,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"all",question:"En quelle année l'esclavage a-t-il été aboli définitivement en France ?",answers:["1848","1789","1794","1865"],correct:0,explanation:"L'esclavage a été aboli définitivement le 27 avril 1848, sous la IIe République, par le décret porté par Victor Schoelcher. La première abolition (1794) avait été annulée par Napoléon en 1802."},
-  {id:117,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Qui était une figure majeure de la Résistance française ?",answers:["Jean Moulin","Napoléon Bonaparte","Louis XVI","Jules Ferry"],correct:0,explanation:"Jean Moulin, préfet devenu résistant, a unifié les mouvements de la Résistance française sous l'autorité du général de Gaulle. Il est mort sous la torture en 1943."},
-  {id:118,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Pourquoi la Shoah est-elle étudiée à l'école ?",answers:["Pour que ce génocide ne soit jamais oublié ni répété","Pour apprendre l'histoire de l'Allemagne","Pour critiquer certains pays","Pour comprendre la géographie européenne"],correct:0,explanation:"La Shoah (extermination de 6 millions de Juifs par les nazis) est étudiée pour entretenir la mémoire et empêcher que de tels crimes contre l'humanité se reproduisent."},
-  {id:119,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quel pays a été colonisé par la France ?",answers:["L'Algérie","Le Japon","Le Brésil","Le Mexique"],correct:0,explanation:"L'Algérie a été colonisée par la France de 1830 à 1962. La France a également colonisé de nombreux pays d'Afrique subsaharienne, d'Asie du Sud-Est et d'Océanie."},
-  {id:120,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quel continent a été le plus concerné par la décolonisation française ?",answers:["L'Afrique","L'Asie uniquement","L'Amérique du Sud","L'Australie"],correct:0,explanation:"La grande majorité des territoires décolonisés par la France après la Seconde Guerre mondiale étaient en Afrique subsaharienne et en Afrique du Nord."},
-  {id:121,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Qui était Molière ?",answers:["Un dramaturge français du XVIIe siècle (Le Malade imaginaire)","Un peintre impressionniste","Un philosophe des Lumières","Un maréchal de Napoléon"],correct:0,explanation:"Molière (Jean-Baptiste Poquelin, 1622-1673) est l'un des plus grands auteurs comiques français. Ses pièces (L'Avare, Dom Juan, Tartuffe) sont jouées dans le monde entier."},
-  {id:122,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Qui était Simone de Beauvoir ?",answers:["Une écrivaine et philosophe (Le Deuxième Sexe), figure du féminisme","Une scientifique française","Une politicienne du XIXe siècle","Une chanteuse lyrique"],correct:0,explanation:"Simone de Beauvoir (1908-1986) est une philosophe existentialiste et féministe majeure. Son œuvre Le Deuxième Sexe (1949) a profondément influencé le mouvement féministe."},
-  {id:123,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Qui était Albert Camus ?",answers:["Un écrivain prix Nobel de littérature (L'Étranger, La Peste)","Un peintre surréaliste","Un compositeur classique","Un philosophe du XVIIe siècle"],correct:0,explanation:"Albert Camus (1913-1960) est un écrivain et philosophe français, prix Nobel de littérature en 1957. Ses œuvres (L'Étranger, La Peste) explorent l'absurde et la révolte."},
-  {id:124,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Qui était Auguste Rodin ?",answers:["Un sculpteur français (Le Penseur, Le Baiser)","Un peintre impressionniste","Un poète symboliste","Un architecte du XIXe siècle"],correct:0,explanation:"Auguste Rodin (1840-1917) est le père de la sculpture moderne. Ses œuvres les plus célèbres, Le Penseur et Le Baiser, sont exposées au musée Rodin à Paris."},
-  {id:125,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Qui était Joséphine Baker ?",answers:["Une artiste américano-française, résistante et militante des droits civiques","Une reine de France","Une compositrice classique","Une romancière du XXe siècle"],correct:0,explanation:"Joséphine Baker (1906-1975) était une artiste de music-hall, résistante française et militante contre le racisme. Elle a été la première femme noire à intégrer le Panthéon (2021)."},
-  {id:126,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Qui était Marguerite Yourcenar ?",answers:["La première femme élue à l'Académie française (Mémoires d'Hadrien)","Une peintre contemporaine","Une physicienne française","Une militante politique"],correct:0,explanation:"Marguerite Yourcenar (1903-1987) est la première femme à avoir été élue à l'Académie française (1980). Elle est notamment l'auteure des Mémoires d'Hadrien."},
-  {id:127,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quel peintre est français ?",answers:["Auguste Renoir","Salvador Dalí","Pablo Picasso","Vincent Van Gogh"],correct:0,explanation:"Auguste Renoir (1841-1919) est un peintre impressionniste français. Salvador Dalí est espagnol, Picasso est espagnol, Van Gogh est néerlandais."},
-  {id:128,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quel est le classement de la langue française parmi les langues du monde ?",answers:["5e langue la plus parlée","1re","2e","10e"],correct:0,explanation:"Le français est la 5e langue la plus parlée dans le monde, avec environ 320 millions de locuteurs sur 5 continents. C'est une des 6 langues officielles de l'ONU."},
-  {id:129,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quelle île française se trouve dans l'océan Indien ?",answers:["La Réunion","La Martinique","La Guadeloupe","La Corse"],correct:0,explanation:"La Réunion est un département et région d'outre-mer (DROM) français situé dans l'océan Indien, à l'est de Madagascar."},
-  {id:130,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quelle mer se situe entre la France et l'Angleterre ?",answers:["La Manche","La mer du Nord","La mer Méditerranée","La mer Celtique"],correct:0,explanation:"La Manche sépare la France (côte normande et bretonne) de l'Angleterre. Le tunnel sous la Manche (Eurotunnel) les relie depuis 1994."},
-  {id:131,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"all",question:"Quel pays partage une frontière terrestre avec la France métropolitaine ?",answers:["L'Allemagne","Le Portugal","La Pologne","La Hongrie"],correct:0,explanation:"La France métropolitaine partage ses frontières avec : Belgique, Luxembourg, Allemagne, Suisse, Italie, Monaco, Espagne et Andorre."},
-  {id:132,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quelle est la population approximative de la France en 2025 ?",answers:["Environ 68 millions d'habitants","Environ 50 millions","Environ 80 millions","Environ 100 millions"],correct:0,explanation:"La France compte environ 68 millions d'habitants en 2025, dont 64 millions en métropole et 4 millions dans les territoires d'outre-mer."},
-  {id:133,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quelle région est la plus peuplée de France ?",answers:["L'Île-de-France","La Provence-Alpes-Côte d'Azur","L'Auvergne-Rhône-Alpes","La Nouvelle-Aquitaine"],correct:0,explanation:"L'Île-de-France, avec Paris en son centre, est la région la plus peuplée de France avec environ 12 millions d'habitants, soit près de 18% de la population française."},
-  {id:134,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"all",question:"Quand célèbre-t-on Noël ?",answers:["Le 25 décembre","Le 24 décembre","Le 26 décembre","Le 6 janvier"],correct:0,explanation:"Noël est fêté le 25 décembre en France. C'est un jour férié. La veille (24 décembre) est le réveillon de Noël, la nuit traditionnelle des célébrations en famille."},
-  {id:135,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"all",question:"Quel est le plus long fleuve de France ?",answers:["La Loire","La Seine","Le Rhône","La Garonne"],correct:0,explanation:"La Loire est le plus long fleuve de France avec 1 013 km. Elle traverse le Val de Loire, classé au patrimoine mondial de l'UNESCO."},
-  {id:136,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Quelle chaîne de montagnes sépare la France de l'Italie ?",answers:["Les Alpes","Les Pyrénées","Les Vosges","Le Jura"],correct:0,explanation:"Les Alpes forment la frontière naturelle entre la France et l'Italie. Le Mont-Blanc (4 808 m), le point culminant d'Europe occidentale, s'y trouve."},
-  {id:137,theme:"histoire",themeLabel:"Histoire & Géographie",pool:"cr",question:"Qu'est-ce que le musée d'Orsay ?",answers:["Un musée parisien consacré à l'art du XIXe siècle (impressionnisme)","Le plus grand musée du monde","Un musée d'art contemporain","Un musée d'histoire naturelle"],correct:0,explanation:"Le musée d'Orsay, installé dans une ancienne gare, est consacré à l'art de 1848 à 1914. Il abrite les plus grandes collections impressionnistes du monde."},
-
-  // ── SOCIETE supplémentaires ──
-  {id:138,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Quel numéro d'urgence permet d'appeler le SAMU ?",answers:["15","17","18","112"],correct:0,explanation:"Le 15 est le numéro du SAMU (Service d'Aide Médicale Urgente). On l'appelle pour toute urgence médicale grave. Le 18 appelle les pompiers, le 17 la police."},
-  {id:139,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Quel numéro d'urgence permet d'appeler les pompiers ?",answers:["18","17","15","112"],correct:0,explanation:"Le 18 est le numéro des pompiers (sapeurs-pompiers). Ils interviennent pour les incendies, accidents et secours. Le 112 est le numéro d'urgence européen."},
-  {id:140,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Quelle est l'une des conditions pour passer l'examen du permis de conduire ?",answers:["Avoir au moins 17 ans et suivre une formation agréée","Avoir 16 ans avec l'accord parental uniquement","Avoir 21 ans","Avoir un emploi stable"],correct:0,explanation:"Pour passer le permis de conduire en France, il faut avoir au minimum 17 ans (conduite accompagnée) et suivre une formation dans une auto-école agréée."},
-  {id:141,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Un bail locatif est valide s'il est :",answers:["Écrit et signé par les deux parties","Uniquement verbal","Approuvé par la mairie","Enregistré au tribunal"],correct:0,explanation:"Un contrat de location (bail) doit obligatoirement être écrit et signé par le bailleur et le locataire pour être valide. Un bail verbal n'offre aucune protection juridique."},
-  {id:142,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Où peut-on déposer un lave-vaisselle cassé ?",answers:["Dans une déchetterie ou un point de collecte d'électroménagers","Dans la poubelle normale","Dans la rue devant chez soi","Dans la poubelle de tri sélectif"],correct:0,explanation:"Les appareils électroménagers doivent être déposés en déchetterie ou dans un point de collecte prévu à cet effet. Les abandonner sur la voie publique est interdit."},
-  {id:143,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"À qui est accessible la contraception ?",answers:["À toute personne qui le souhaite, quel que soit l'âge","Uniquement aux personnes mariées","Uniquement aux femmes de plus de 18 ans","Uniquement sur prescription médicale obligatoire"],correct:0,explanation:"La contraception est accessible à toutes et tous. Pour les mineurs, elle est disponible gratuitement et de façon confidentielle dans les centres de santé et pharmacies."},
-  {id:144,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Qu'est-ce que la confidentialité médicale ?",answers:["Le médecin ne peut pas divulguer les informations médicales du patient","Le médecin informe toujours la famille du patient","Les dossiers médicaux sont publics","Le médecin peut informer l'employeur"],correct:0,explanation:"Le secret médical est une obligation légale du médecin. Il ne peut divulguer les informations sur la santé de son patient qu'avec son consentement ou dans des cas légaux précis."},
-  {id:145,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"L'inscription à l'Assurance maladie est :",answers:["Obligatoire pour toute personne résidant légalement en France","Optionnelle selon ses revenus","Réservée aux citoyens français","Payante pour les étrangers en règle"],correct:0,explanation:"Grâce à la Protection universelle maladie (PUMa), toute personne résidant légalement en France est automatiquement affiliée à l'Assurance maladie."},
-  {id:146,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Qui peut demander un congé parental d'éducation ?",answers:["Les deux parents (père et mère) salariés","Uniquement la mère","Uniquement le père s'il est salarié","Uniquement les fonctionnaires"],correct:0,explanation:"Le congé parental d'éducation est ouvert aux deux parents salariés, quelle que soit leur situation maritale, pour s'occuper d'un enfant de moins de 3 ans."},
-  {id:147,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Quelles affaires le conseil de prud'hommes traite-t-il ?",answers:["Les litiges entre employeurs et salariés","Les affaires pénales","Les conflits entre voisins","Les successions familiales"],correct:0,explanation:"Le conseil de prud'hommes est une juridiction paritaire qui règle les litiges nés d'un contrat de travail entre un salarié et son employeur."},
-  {id:148,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Lorsqu'un employeur veut que son salarié travaille plus que prévu :",answers:["Il doit rémunérer les heures supplémentaires conformément à la loi","Il peut forcer le salarié sans compensation","Il peut réduire le salaire en contrepartie","C'est interdit dans tous les cas"],correct:0,explanation:"Les heures travaillées au-delà de la durée légale (35h) sont des heures supplémentaires. Elles ouvrent droit à une majoration de salaire ou un repos compensateur."},
-  {id:149,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Dans une entreprise, le droit syndical permet :",answers:["Aux salariés de se regrouper pour défendre leurs intérêts professionnels","À l'employeur de licencier facilement","Aux salariés de ne pas travailler","À l'État de contrôler les salaires"],correct:0,explanation:"Le droit syndical est constitutionnellement garanti. Les syndicats défendent les intérêts des travailleurs, négocient les conventions collectives et représentent les salariés."},
-  {id:150,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Quelles sont les conditions pour toucher les allocations chômage ?",answers:["Avoir travaillé suffisamment, être inscrit à France Travail et chercher activement un emploi","Il suffit de ne pas travailler","Être de nationalité française","Avoir plus de 30 ans"],correct:0,explanation:"Pour percevoir les allocations chômage, il faut avoir travaillé un nombre minimal de jours, s'inscrire à France Travail, et s'engager activement dans la recherche d'emploi."},
-  {id:151,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Qu'est-ce que l'école maternelle ?",answers:["Le premier niveau scolaire accueillant les enfants de 3 à 6 ans","Une garderie privée","Un service facultatif pour les enfants de 2 ans","Le premier niveau du collège"],correct:0,explanation:"L'école maternelle est le premier cycle de l'enseignement scolaire. Depuis la loi de 2019, elle est obligatoire à partir de 3 ans."},
-  {id:152,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Quel diplôme obtient-on à la fin du lycée ?",answers:["Le baccalauréat (bac)","Le Brevet National","Le CAP","Le BTS"],correct:0,explanation:"Le baccalauréat est le diplôme de fin d'études secondaires, obtenu à la fin de la terminale. Il donne accès à l'enseignement supérieur."},
-  {id:153,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Dans quels établissements vont les élèves après l'école primaire ?",answers:["Au collège (de la 6e à la 3e)","Au lycée directement","À l'université","En apprentissage"],correct:0,explanation:"Après l'école élémentaire, les élèves entrent au collège (de la 6e à la 3e, soit 4 ans). Puis au lycée (de la 2de à la terminale, soit 3 ans)."},
-  {id:154,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Jusqu'à quel âge l'école est-elle obligatoire en France ?",answers:["16 ans","14 ans","18 ans","15 ans"],correct:0,explanation:"L'instruction est obligatoire de 3 à 16 ans en France. Au-delà, les jeunes peuvent poursuivre des études, opter pour l'apprentissage ou entrer dans la vie active."},
-  {id:155,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Qu'est-ce que le SMIC ?",answers:["Le salaire minimum légal en dessous duquel un employeur ne peut payer","Le salaire maximum autorisé par la loi","Une aide sociale versée par la CAF","Le salaire moyen en France"],correct:0,explanation:"Le SMIC (Salaire Minimum Interprofessionnel de Croissance) est le salaire horaire minimum légal. Aucun employeur ne peut rémunérer un salarié en dessous de ce seuil."},
-  {id:156,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Quelle est la durée légale du temps de travail par semaine en France ?",answers:["35 heures","39 heures","40 heures","32 heures"],correct:0,explanation:"La durée légale du travail est fixée à 35 heures par semaine depuis la loi Aubry de 2000. Toute heure au-delà constitue une heure supplémentaire."},
-  {id:157,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"À quelles conditions un mariage est-il reconnu juridiquement en France ?",answers:["Il doit être célébré à la mairie ; le mariage religieux seul n'a aucun effet légal","Il peut être uniquement religieux","Il doit être approuvé par le préfet","Il nécessite 5 ans de résidence en France"],correct:0,explanation:"En France, seul le mariage civil célébré devant l'officier d'état civil (maire ou adjoint) a une valeur juridique. Le mariage religieux n'a aucun effet légal sans mariage civil préalable."},
-  {id:158,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"Quelle est la première démarche pour chercher un emploi ?",answers:["S'inscrire à France Travail (ancien Pôle emploi)","Contacter directement le président de la République","Passer le permis de conduire","S'inscrire à la mairie"],correct:0,explanation:"France Travail (anciennement Pôle emploi) est l'organisme public qui accompagne les demandeurs d'emploi dans leur recherche et verse les allocations chômage."},
-  {id:159,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Auprès de quel organisme faut-il demander le remboursement des soins ?",answers:["L'Assurance maladie (Sécurité sociale)","France Travail","La mairie","La CAF"],correct:0,explanation:"L'Assurance maladie (Sécurité sociale) rembourse les soins médicaux. La carte Vitale permet le remboursement automatique. Une mutuelle peut compléter ce remboursement."},
-  {id:160,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"En cas de problème de santé non urgent, à qui faut-il s'adresser en premier ?",answers:["Au médecin traitant","Aux urgences de l'hôpital","Au SAMU directement","Au spécialiste directement"],correct:0,explanation:"Le médecin traitant est le premier interlocuteur médical. Il oriente vers les spécialistes si nécessaire. Ce parcours de soins coordonné permet un meilleur remboursement."},
-  {id:161,theme:"societe",themeLabel:"Vie en société",pool:"all",question:"À quoi sert la carte Vitale ?",answers:["Permettre le remboursement automatique des soins par l'Assurance maladie","Identifier les personnes aux frontières","Payer les impôts","Justifier son adresse"],correct:0,explanation:"La carte Vitale est la carte d'assuré social. Elle contient les informations nécessaires au remboursement des soins et évite les avances de frais chez certains médecins."},
-  {id:162,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Quel motif d'absence est accepté par l'école ?",answers:["Une maladie attestée par un certificat médical","Vouloir regarder un match de football","Une fête familiale non officielle","Le désir de l'enfant de rester chez lui"],correct:0,explanation:"Les absences doivent être justifiées par les parents. Les motifs légitimes incluent la maladie (avec certificat si besoin), les cérémonies religieuses officielles et les obligations familiales graves."},
-  {id:163,theme:"societe",themeLabel:"Vie en société",pool:"cr",question:"Les parents d'élèves ont le droit de :",answers:["Participer aux associations de parents d'élèves et aux conseils d'école","Dicter au professeur ce qu'il doit enseigner","Exclure leur enfant des cours d'EPS pour raisons religieuses","Refuser les cours d'éducation civique"],correct:0,explanation:"Les parents d'élèves peuvent participer à la vie scolaire via les associations de parents et les conseils d'école ou de classe, mais sans s'immiscer dans les décisions pédagogiques."},
-
-  // ── MISE EN SITUATION (questions contextuelles) ──
-  {id:164,theme:"republique",themeLabel:"Mise en situation",pool:"all",isSituational:true,question:"Votre collègue reçoit des insultes à cause de son origine ethnique. Que devez-vous faire ?",answers:["Lui conseiller de porter plainte et contacter le Défenseur des droits","Lui dire d'ignorer et de ne pas en parler","Répondre vous-même par des insultes","Considérer que c'est normal"],correct:0,explanation:"La discrimination et les insultes racistes sont des délits. La victime peut porter plainte et saisir le Défenseur des droits. Être témoin passif n'est pas une attitude républicaine."},
-  {id:165,theme:"droits",themeLabel:"Mise en situation",pool:"all",isSituational:true,question:"Vous trouvez un portefeuille contenant de l'argent dans la rue. Que faites-vous ?",answers:["Le remettre à la police ou à la mairie (objets trouvés)","Garder l'argent car vous l'avez trouvé","Le donner à une association caritative","L'abandonner dans la rue"],correct:0,explanation:"Conserver un bien perdu est un délit (abus de confiance). Vous devez le remettre à la police ou en mairie. Le propriétaire peut le récupérer ; si personne ne le réclame, vous pouvez le garder."},
-  {id:166,theme:"societe",themeLabel:"Mise en situation",pool:"all",isSituational:true,question:"Votre employeur ne vous a pas payé depuis deux mois. Que faites-vous ?",answers:["Saisir le conseil de prud'hommes et contacter l'inspection du travail","Continuer à travailler sans rien dire","Quitter le travail sans préavis","Contacter directement le préfet"],correct:0,explanation:"Le non-paiement du salaire est illégal. Vous pouvez saisir le conseil de prud'hommes, contacter l'inspection du travail ou chercher l'aide d'un syndicat ou d'un avocat."},
-  {id:167,theme:"institutions",themeLabel:"Mise en situation",pool:"all",isSituational:true,question:"Vous souhaitez vous inscrire sur les listes électorales. Quelle démarche effectuez-vous ?",answers:["Vous inscrire en ligne sur service-public.fr ou en mairie avant la date limite","Vous présenter le jour du vote sans inscription préalable","Demander à votre employeur de le faire pour vous","Payer une taxe d'inscription à la préfecture"],correct:0,explanation:"L'inscription sur les listes électorales se fait en mairie ou en ligne sur service-public.fr, avant le 31 décembre pour voter l'année suivante (ou 30 jours avant le scrutin)."},
-  {id:168,theme:"droits",themeLabel:"Mise en situation",pool:"all",isSituational:true,question:"Un agent de police vous demande de vous identifier dans la rue. Que faites-vous ?",answers:["Vous présentez votre pièce d'identité et coopérez","Vous refusez car c'est une atteinte à votre liberté","Vous prenez la fuite","Vous filmez l'agent sans répondre"],correct:0,explanation:"En France, toute personne peut être soumise à un contrôle d'identité. Refuser de s'identifier ou fuir est un délit. Il faut coopérer, tout en pouvant contester la légalité du contrôle ultérieurement."},
-  {id:169,theme:"societe",themeLabel:"Mise en situation",pool:"all",isSituational:true,question:"Votre enfant tombe malade et ne peut aller à l'école. Que devez-vous faire ?",answers:["Prévenir l'école dès que possible et fournir un justificatif","Ne rien signaler car c'est votre droit","Envoyer un message sur les réseaux sociaux","Attendre que l'école vous contacte"],correct:0,explanation:"Les parents doivent signaler toute absence à l'école le plus tôt possible. Un certificat médical peut être demandé. Une absence non justifiée peut entraîner un suivi par les autorités."},
-  {id:170,theme:"republique",themeLabel:"Mise en situation",pool:"all",isSituational:true,question:"Un voisin vous demande de prier dans les espaces communs d'un immeuble. Quelle est la règle ?",answers:["La prière dans les espaces communs n'est pas interdite, mais ne doit pas s'imposer aux autres","C'est totalement interdit partout en France","C'est autorisé uniquement dans les immeubles sociaux","Vous devez le signaler immédiatement à la police"],correct:0,explanation:"La laïcité ne s'applique qu'à l'espace public institutionnel. Dans les espaces communs d'un immeuble, la prière est tolérée mais ne doit pas troubler la tranquillité des voisins."},
-  {id:171,theme:"droits",themeLabel:"Mise en situation",pool:"all",isSituational:true,question:"Votre propriétaire refuse de vous restituer votre caution sans raison valable. Que faites-vous ?",answers:["Envoyer une mise en demeure puis saisir la commission de conciliation ou le tribunal","Accepter sa décision car il est propriétaire","Reprendre vous-même l'équivalent dans l'appartement","Ne rien faire pour éviter les conflits"],correct:0,explanation:"Le propriétaire doit restituer le dépôt de garantie sous 1 ou 2 mois après la remise des clés. En cas de litige, une mise en demeure puis le tribunal d'instance permet de le récupérer."},
-  {id:172,theme:"societe",themeLabel:"Mise en situation",pool:"all",isSituational:true,question:"Vous assistez à un accident de voiture. Personne n'est sorti du véhicule. Que faites-vous en premier ?",answers:["Appelez le 15 ou le 112 pour signaler l'accident et les blessés","Déplacez les blessés hors du véhicule","Partez pour ne pas être impliqué","Attendez que quelqu'un d'autre appelle les secours"],correct:0,explanation:"En cas d'accident, la priorité est d'alerter les secours (15 SAMU, 18 pompiers ou 112). Ne déplacez pas les blessés sauf danger immédiat (incendie). Rester sur place est obligatoire."}
-];
-
 // ════════════════════════════════════════════════════
 // SUPABASE
 // ════════════════════════════════════════════════════
@@ -839,6 +761,7 @@ const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 let currentUser = null;
 let localState = { sessions:[], themeStats:{}, totalTimePlayed:0 };
 let lastMode = 'exam';
+let lastTheme = null;
 
 // ════════════════════════════════════════════════════
 // QUIZ STATE
@@ -897,52 +820,73 @@ function initResultsTabs(){
 // AUTH
 // ════════════════════════════════════════════════════
 let authMode = 'login';
+const PLACEHOLDER_DOMAIN = '@civicquest.app';
+function isPlaceholderEmail(e){ return !e || e.endsWith(PLACEHOLDER_DOMAIN); }
+function appUrl(){ return location.origin + location.pathname; }
+function isValidEmail(e){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+function setMsg(id, text){ const el=document.getElementById(id); if(!el) return; el.textContent=text||''; el.classList.toggle('show', !!text); }
+async function withBtn(id, label, fn){
+  const btn=document.getElementById(id); const old=btn.innerHTML;
+  btn.innerHTML='<span class="loader"></span>'+label; btn.disabled=true;
+  try{ return await fn(); } finally { btn.innerHTML=old; btn.disabled=false; }
+}
 
 function switchTab(mode){
   authMode = mode;
   document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',(i===0&&mode==='login')||(i===1&&mode==='register')));
   document.getElementById('auth-submit-btn').textContent = mode==='login'?'Se connecter':'Créer le compte';
-  document.getElementById('auth-error').classList.remove('show');
-  document.getElementById('auth-success').classList.remove('show');
+  document.getElementById('auth-username-label').textContent = mode==='login'?"Nom d'utilisateur ou email":"Nom d'utilisateur";
+  document.getElementById('auth-email-group').style.display = mode==='register'?'flex':'none';
+  document.getElementById('auth-forgot-link').style.display = mode==='login'?'inline':'none';
+  document.getElementById('auth-password').autocomplete = mode==='login'?'current-password':'new-password';
+  showForgotForm(false);
+  setMsg('auth-error'); setMsg('auth-success');
+}
+
+function showForgotForm(show){
+  document.getElementById('auth-form').style.display = show?'none':'flex';
+  document.getElementById('forgot-form').style.display = show?'flex':'none';
+  setMsg('forgot-error'); setMsg('forgot-success');
+  if(show){
+    const id=document.getElementById('auth-username').value.trim();
+    if(id.includes('@')) document.getElementById('forgot-email').value=id;
+  }
 }
 
 async function submitAuth(){
-  const username = document.getElementById('auth-username').value.trim().toLowerCase();
+  const ident = document.getElementById('auth-username').value.trim().toLowerCase();
   const password = document.getElementById('auth-password').value;
-  const errEl = document.getElementById('auth-error');
-  const okEl = document.getElementById('auth-success');
-  const btn = document.getElementById('auth-submit-btn');
-  errEl.classList.remove('show'); okEl.classList.remove('show');
+  setMsg('auth-error'); setMsg('auth-success');
 
-  if(!username||!password){ errEl.textContent="Remplissez tous les champs."; errEl.classList.add('show'); return; }
-  if(password.length<6){ errEl.textContent="Mot de passe : 6 caractères minimum."; errEl.classList.add('show'); return; }
+  if(!ident||!password){ setMsg('auth-error',"Remplissez tous les champs."); return; }
+  if(password.length<6){ setMsg('auth-error',"Mot de passe : 6 caractères minimum."); return; }
 
-  btn.innerHTML='<span class="loader"></span>Chargement…'; btn.disabled=true;
-
-  const email = username+'@civicquest.app';
-  let error=null, data=null;
-
-  if(authMode==='login'){
-    ({data,error} = await db.auth.signInWithPassword({email,password}));
-  } else {
-    ({data,error} = await db.auth.signUp({email,password}));
-    if(!error && data.user){
-      await db.from('profiles').upsert({id:data.user.id,username});
+  let data=null, error=null;
+  await withBtn('auth-submit-btn','Chargement…', async()=>{
+    if(authMode==='login'){
+      const email = ident.includes('@') ? ident : ident+PLACEHOLDER_DOMAIN;
+      ({data,error} = await db.auth.signInWithPassword({email,password}));
+      if(error && !ident.includes('@') && error.message.includes('Invalid login')){
+        error = {message:"Identifiants incorrects. Si vous avez ajouté un email à votre compte, connectez-vous avec cet email."};
+      }
+    } else {
+      const username = ident;
+      if(!/^[a-z0-9._-]{3,30}$/.test(username)){ error={message:"Nom d'utilisateur : 3 à 30 caractères (lettres, chiffres, . _ -)."}; return; }
+      const realEmail = document.getElementById('auth-email').value.trim().toLowerCase();
+      if(realEmail && !isValidEmail(realEmail)){ error={message:"Adresse email invalide."}; return; }
+      const {data:free} = await db.rpc('username_available',{p_username:username});
+      if(free===false){ error={message:"Ce nom d'utilisateur existe déjà."}; return; }
+      ({data,error} = await db.auth.signUp({
+        email: realEmail || username+PLACEHOLDER_DOMAIN, password,
+        options:{ data:{username}, emailRedirectTo: appUrl() }
+      }));
     }
-  }
+  });
 
-  btn.innerHTML = authMode==='login'?'Se connecter':'Créer le compte'; btn.disabled=false;
-
-  if(error){
-    errEl.textContent = translateAuthError(error.message);
-    errEl.classList.add('show');
-    return;
-  }
+  if(error){ setMsg('auth-error', translateAuthError(error.message)); return; }
 
   if(authMode==='register' && data.user && !data.session){
-    okEl.textContent="Compte créé ! Vérifiez votre email ou désactivez la confirmation email dans Supabase. En attendant, connectez-vous.";
-    okEl.classList.add('show');
-    switchTab('login');
+    switchTab('login'); setMsg('auth-success',"Compte créé ! Confirmez votre email via le lien reçu, puis connectez-vous.");
     return;
   }
 
@@ -950,10 +894,40 @@ async function submitAuth(){
   await afterLogin();
 }
 
+async function sendResetEmail(){
+  const email=document.getElementById('forgot-email').value.trim().toLowerCase();
+  setMsg('forgot-error'); setMsg('forgot-success');
+  if(!isValidEmail(email)){ setMsg('forgot-error',"Saisissez une adresse email valide."); return; }
+  if(email.endsWith(PLACEHOLDER_DOMAIN)){ setMsg('forgot-error',"Ce compte n'a pas d'email réel : la récupération n'est pas possible. Contactez l'administrateur."); return; }
+  const {error} = await withBtn('forgot-btn','Envoi…', ()=>db.auth.resetPasswordForEmail(email,{redirectTo: appUrl()}));
+  if(error){ setMsg('forgot-error', translateAuthError(error.message)); return; }
+  setMsg('forgot-success',"Si un compte est associé à cet email, un lien de réinitialisation vient d'être envoyé. Pensez à vérifier vos spams.");
+}
+
+let recoveryMode = false;
+async function submitNewPassword(){
+  const p1=document.getElementById('reset-pw1').value, p2=document.getElementById('reset-pw2').value;
+  setMsg('reset-error'); setMsg('reset-success');
+  if(p1.length<6){ setMsg('reset-error',"6 caractères minimum."); return; }
+  if(p1!==p2){ setMsg('reset-error',"Les deux mots de passe ne correspondent pas."); return; }
+  const {error} = await withBtn('reset-btn','Enregistrement…', ()=>db.auth.updateUser({password:p1}));
+  if(error){ setMsg('reset-error', translateAuthError(error.message)); return; }
+  setMsg('reset-success',"Mot de passe modifié ✔");
+  recoveryMode=false;
+  history.replaceState(null,'',appUrl());
+  const {data:{session}} = await db.auth.getSession();
+  setTimeout(async()=>{ if(session){ currentUser=session.user; await afterLogin(); } else showScreen('screen-auth'); }, 900);
+}
+
 function translateAuthError(msg){
+  msg = msg||'';
   if(msg.includes('Invalid login')) return 'Identifiants incorrects.';
-  if(msg.includes('already registered')) return 'Ce nom d\'utilisateur existe déjà.';
+  if(msg.includes('already registered')||msg.includes('already been registered')) return 'Ce compte (ou cet email) existe déjà.';
   if(msg.includes('Password should')) return 'Mot de passe trop court (6 caractères min).';
+  if(msg.includes('Email not confirmed')) return "Email non confirmé : cliquez sur le lien reçu par email.";
+  if(msg.includes('rate limit')||msg.includes('security purposes')) return "Trop de tentatives, réessayez dans quelques minutes.";
+  if(msg.includes('different from the old')) return "Le nouveau mot de passe doit être différent de l'ancien.";
+  if(msg.includes('invalid')&&msg.toLowerCase().includes('email')) return "Adresse email invalide ou refusée.";
   return msg;
 }
 
@@ -968,6 +942,85 @@ async function signOut(){
   currentUser = null;
   localState = {sessions:[],themeStats:{},totalTimePlayed:0};
   showScreen('screen-auth');
+}
+
+// ════════════════════════════════════════════════════
+// ESPACE PERSONNEL
+// ════════════════════════════════════════════════════
+async function showAccount(){
+  showScreen('screen-account');
+  ['acc-email-error','acc-email-success','acc-pw-error','acc-pw-success','acc-user-error','acc-user-success'].forEach(id=>setMsg(id));
+  ['acc-new-email','acc-pw-current','acc-pw-new','acc-pw-confirm','acc-new-username'].forEach(id=>document.getElementById(id).value='');
+  const {data:{user}} = await db.auth.getUser();
+  if(user) currentUser=user;
+  const email=currentUser?.email||'';
+  document.getElementById('acc-username').textContent = localState.username||email.split('@')[0]||'—';
+  document.getElementById('acc-email').textContent = isPlaceholderEmail(email)?'Aucun email réel':email;
+  document.getElementById('acc-since').textContent = currentUser?.created_at?new Date(currentUser.created_at).toLocaleDateString('fr-FR'):'—';
+  document.getElementById('acc-sessions').textContent = localState.sessions.length;
+  const pending = currentUser?.new_email;
+  document.getElementById('acc-email-help').textContent = isPlaceholderEmail(email)
+    ? "Votre compte n'a pas encore d'email réel : ajoutez-en un pour pouvoir récupérer votre mot de passe. Vous vous connecterez ensuite avec cet email."
+    : "Votre email sert à vous connecter et à récupérer votre mot de passe en cas d'oubli.";
+  if(pending) setMsg('acc-email-success',`Changement en attente : confirmez via le lien envoyé à ${pending}.`);
+}
+
+async function changeEmail(){
+  const email=document.getElementById('acc-new-email').value.trim().toLowerCase();
+  setMsg('acc-email-error'); setMsg('acc-email-success');
+  if(!isValidEmail(email)||email.endsWith(PLACEHOLDER_DOMAIN)){ setMsg('acc-email-error',"Saisissez une adresse email valide."); return; }
+  if(email===currentUser?.email){ setMsg('acc-email-error',"C'est déjà votre email."); return; }
+  const {error} = await withBtn('acc-email-btn','Envoi…', ()=>db.auth.updateUser({email},{emailRedirectTo: appUrl()}));
+  if(error){ setMsg('acc-email-error', translateAuthError(error.message)); return; }
+  setMsg('acc-email-success',`Un lien de confirmation a été envoyé à ${email}. Cliquez dessus pour valider le changement (vérifiez vos spams).`);
+}
+
+async function changePassword(){
+  const cur=document.getElementById('acc-pw-current').value;
+  const p1=document.getElementById('acc-pw-new').value, p2=document.getElementById('acc-pw-confirm').value;
+  setMsg('acc-pw-error'); setMsg('acc-pw-success');
+  if(!cur){ setMsg('acc-pw-error',"Saisissez votre mot de passe actuel."); return; }
+  if(p1.length<6){ setMsg('acc-pw-error',"Nouveau mot de passe : 6 caractères minimum."); return; }
+  if(p1!==p2){ setMsg('acc-pw-error',"Les deux nouveaux mots de passe ne correspondent pas."); return; }
+  await withBtn('acc-pw-btn','Vérification…', async()=>{
+    const {error:e1} = await db.auth.signInWithPassword({email:currentUser.email,password:cur});
+    if(e1){ setMsg('acc-pw-error',"Mot de passe actuel incorrect."); return; }
+    const {error:e2} = await db.auth.updateUser({password:p1});
+    if(e2){ setMsg('acc-pw-error', translateAuthError(e2.message)); return; }
+    ['acc-pw-current','acc-pw-new','acc-pw-confirm'].forEach(id=>document.getElementById(id).value='');
+    setMsg('acc-pw-success',"Mot de passe modifié ✔");
+  });
+}
+
+async function changeUsername(){
+  const u=document.getElementById('acc-new-username').value.trim().toLowerCase();
+  setMsg('acc-user-error'); setMsg('acc-user-success');
+  if(!/^[a-z0-9._-]{3,30}$/.test(u)){ setMsg('acc-user-error',"3 à 30 caractères (lettres, chiffres, . _ -)."); return; }
+  await withBtn('acc-user-btn','Enregistrement…', async()=>{
+    const {error} = await db.from('profiles').update({username:u}).eq('id',currentUser.id);
+    if(error){ setMsg('acc-user-error', error.code==='23505'?"Ce nom d'utilisateur est déjà pris.":error.message); return; }
+    localState.username=u;
+    document.getElementById('acc-username').textContent=u;
+    setMsg('acc-user-success',"Nom d'utilisateur modifié ✔");
+  });
+}
+
+function resetSeen(){
+  try{ localStorage.removeItem(seenKey()); }catch(e){}
+  showModal('C\'est fait','La mémoire des questions vues a été réinitialisée.',[{label:'OK',cls:'btn-primary',action:hideModal}]);
+}
+
+function deleteAccount(){
+  showModal('Supprimer votre compte ?','Cette action est définitive : vos sessions, statistiques et votre place au classement seront effacées.',[
+    {label:'Supprimer définitivement',cls:'btn-danger',action:async()=>{
+      hideModal();
+      const {error}=await db.rpc('delete_own_account');
+      if(error){ showModal('Erreur',error.message,[{label:'OK',cls:'btn-primary',action:hideModal}]); return; }
+      try{ localStorage.removeItem(seenKey()); }catch(e){}
+      await signOut();
+    }},
+    {label:'Annuler',cls:'btn-ghost',action:hideModal}
+  ]);
 }
 
 // ════════════════════════════════════════════════════
@@ -993,6 +1046,7 @@ async function loadMenuData(){
   document.getElementById('menu-avatar').textContent = name[0].toUpperCase();
   document.getElementById('menu-name-display').textContent = name;
   document.getElementById('menu-level-display').textContent = getLevel();
+  document.getElementById('email-banner').style.display = isPlaceholderEmail(currentUser.email)&&!currentUser.new_email ? 'flex' : 'none';
 
   const sess = localState.sessions;
   document.getElementById('ms-sessions').textContent = sess.length;
@@ -1027,8 +1081,7 @@ async function checkSavedGame(){
   const {data} = await db.from('saved_games').select('*').eq('user_id',currentUser.id).single();
   if(data){
     const s = data.quiz_state;
-    const modeLabel = s.mode==='exam'?'Simulation officielle':s.mode==='quick'?'Session rapide':'Thème '+s.theme;
-    document.getElementById('saved-banner-sub').textContent=`${modeLabel} · Question ${s.current+1}/${s.questionData.length}`;
+    document.getElementById('saved-banner-sub').textContent=`${modeLabel(s.mode,s.theme)} · Question ${s.current+1}/${s.questionData.length}`;
     document.getElementById('saved-banner').style.display='flex';
     quiz._savedData = data;
   } else {
@@ -1048,7 +1101,7 @@ async function resumeSavedGame(){
   quiz.timeLimit = s.timeLimit;
   quiz.savedId = quiz._savedData.id;
   quiz.startTime = Date.now() - (s.elapsedMs||0);
-  lastMode = s.mode;
+  lastMode = s.mode; lastTheme = s.theme;
   document.getElementById('saved-banner').style.display='none';
   showScreen('screen-quiz');
   if(quiz.timeLimit>0){
@@ -1113,46 +1166,107 @@ function renderThemePicker(){
 // ════════════════════════════════════════════════════
 // QUIZ
 // ════════════════════════════════════════════════════
-function shuffle(arr){ return [...arr].sort(()=>Math.random()-.5); }
+// Mélange de Fisher-Yates (uniforme, contrairement à sort(()=>Math.random()-.5))
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
 
 const MODE_CONFIG = {
-  csp:   {label:'Examen CSP',     time:45*60, count:40},
-  cr:    {label:'Examen CR',      time:45*60, count:40},
-  nat:   {label:'Naturalisation', time:45*60, count:40},
-  exam:  {label:'Simulation officielle', time:45*60, count:40},
+  csp:   {label:'Examen CSP',     time:45*60, count:40, level:'csp'},
+  cr:    {label:'Examen CR',      time:45*60, count:40, level:'cr'},
+  nat:   {label:'Naturalisation', time:45*60, count:40, level:'nat'},
+  exam:  {label:'Simulation officielle', time:45*60, count:40, level:'nat'},
   quick: {label:'Session rapide', time:0,     count:20},
-  thematic:{label:'Révision thématique', time:0, count:15}
+  thematic:{label:'Révision thématique', time:0, count:20}
 };
+
+// Répartition officielle des 40 questions (arrêté du 10 octobre 2025) :
+// connaissances (k) et mises en situation (s) par thème.
+const EXAM_BLUEPRINT = [
+  {theme:'republique',   k:5, s:6},
+  {theme:'institutions', k:6, s:0},
+  {theme:'droits',       k:5, s:6},
+  {theme:'histoire',     k:8, s:0},
+  {theme:'societe',      k:4, s:0}
+];
+
+function themeLabel(key){ return (THEMES.find(t=>t.key===key)||{label:key||'—'}).label; }
+function modeLabel(mode, theme){
+  if(mode==='thematic') return 'Thème : '+themeLabel(theme);
+  return (MODE_CONFIG[mode]||{label:'Session'}).label;
+}
+
+// Historique local des questions vues, pour éviter de revoir toujours les mêmes
+function seenKey(){ return 'cq_seen_'+(currentUser?.id||'anon'); }
+function getSeen(){ try{ return JSON.parse(localStorage.getItem(seenKey())||'{}'); }catch(e){ return {}; } }
+function markSeen(ids){
+  const s=getSeen(); ids.forEach(id=>{ s[id]=(s[id]||0)+1; });
+  try{ localStorage.setItem(seenKey(), JSON.stringify(s)); }catch(e){}
+}
+// Mélange puis privilégie les questions les moins vues
+function pickFresh(pool, n, excludeIds){
+  const seen=getSeen();
+  const cand=shuffle(pool.filter(q=>!excludeIds||!excludeIds.has(q.id)));
+  cand.sort((a,b)=>(seen[a.id]||0)-(seen[b.id]||0));
+  return cand.slice(0,n);
+}
+
+function buildExam(level){
+  const pool = QUESTIONS.filter(q=>q.levels.includes(level));
+  const used = new Set(); const out = [];
+  const take = (arr,n)=>{ const p=pickFresh(arr,n,used); p.forEach(q=>{used.add(q.id); out.push(q);}); return p.length; };
+  for(const b of EXAM_BLUEPRINT){
+    const ofTheme = pool.filter(q=>q.theme===b.theme);
+    let missS = b.s - take(ofTheme.filter(q=>q.situation), b.s);
+    if(missS>0) missS -= take(pool.filter(q=>q.situation), missS);
+    let missK = b.k + missS - take(ofTheme.filter(q=>!q.situation), b.k + missS);
+    if(missK>0) take(pool, missK);
+  }
+  return shuffle(out);
+}
+
+// Place la bonne réponse de façon équilibrée (A/B/C/D autant de fois chacune)
+// et sans longue série sur la même lettre.
+function balancedPositions(n){
+  let best=null;
+  for(let attempt=0; attempt<30; attempt++){
+    const pos=shuffle(Array.from({length:n},(_,i)=>i%4));
+    let run=1, ok=true;
+    for(let i=1;i<n;i++){ run = pos[i]===pos[i-1]?run+1:1; if(run>2){ ok=false; break; } }
+    best=pos; if(ok) break;
+  }
+  return best;
+}
+
+function prepareQuestion(q, targetPos){
+  const correct = {text:q.answers[q.correct], originalIndex:q.correct};
+  const others = shuffle(q.answers.map((a,i)=>({text:a,originalIndex:i})).filter(a=>a.originalIndex!==q.correct));
+  const shuffledAnswers = [...others];
+  shuffledAnswers.splice(Math.min(targetPos, others.length), 0, correct);
+  return {q, shuffledAnswers, correctShuffledIndex: shuffledAnswers.indexOf(correct)};
+}
 
 function startQuiz(mode, theme=null){
   clearInterval(quiz.timerInterval);
-  lastMode = mode;
-  let pool = shuffle(QUESTIONS);
+  if(mode==='thematic' && !theme) theme = lastTheme;
+  lastMode = mode; lastTheme = theme;
   const cfg = MODE_CONFIG[mode] || MODE_CONFIG.exam;
-  let count = cfg.count, timeLimit = cfg.time;
+  let selected, timeLimit = cfg.time;
 
-  if(mode==='csp'){
-    // CSP: all questions (pool:'csp' or 'all', or no pool field)
-    pool = shuffle(QUESTIONS.filter(q=>!q.pool||q.pool==='all'||q.pool==='csp'));
-  } else if(mode==='cr'){
-    pool = shuffle(QUESTIONS.filter(q=>!q.isSituational||Math.random()>.7));
-  } else if(mode==='nat'){
-    // Naturalisation: full pool, situational questions included
-    pool = shuffle(QUESTIONS);
-  } else if(mode==='quick'){
-    count=20; timeLimit=0;
+  if(cfg.level){
+    selected = buildExam(cfg.level);
   } else if(mode==='thematic'){
-    pool = shuffle(QUESTIONS.filter(q=>q.theme===theme));
-    count = Math.min(pool.length,15); timeLimit=0;
+    selected = pickFresh(QUESTIONS.filter(q=>q.theme===theme), cfg.count);
+  } else {
+    selected = pickFresh(QUESTIONS, cfg.count);
   }
+  if(!selected.length){ showModal('Aucune question','Aucune question disponible pour ce mode.',[{label:'OK',cls:'btn-primary',action:hideModal}]); return; }
+  markSeen(selected.map(q=>q.id));
 
-  const selected = pool.slice(0,count);
-
-  quiz.questionData = selected.map(q=>{
-    const shuffledAnswers = shuffle(q.answers.map((a,i)=>({text:a,originalIndex:i})));
-    const correctShuffledIndex = shuffledAnswers.findIndex(a=>a.originalIndex===q.correct);
-    return {q, shuffledAnswers, correctShuffledIndex};
-  });
+  const positions = balancedPositions(selected.length);
+  quiz.questionData = selected.map((q,i)=>prepareQuestion(q, positions[i]));
   quiz.current = 0;
   quiz.userAnswers = new Array(quiz.questionData.length).fill(null);
   quiz.verified = new Array(quiz.questionData.length).fill(false);
@@ -1220,7 +1334,7 @@ function renderQuestion(){
   }
 
   document.getElementById('quiz-card').innerHTML=`
-    <div class="question-theme theme-${q.theme}">${THEME_ICONS[q.theme]} ${q.themeLabel}</div>
+    <div class="question-theme theme-${q.theme}">${THEME_ICONS[q.theme]||''} ${themeLabel(q.theme)}${(q.situation||q.isSituational)?' · 🎭 Mise en situation':''}</div>
     <div class="question-number">Question ${quiz.current+1} sur ${total}</div>
     <div class="question-text">${q.question}</div>
     ${imgHTML}${ctxHTML}
@@ -1336,7 +1450,7 @@ async function endQuiz(){
     await loadLocalState();
   }
 
-  showResults({score:correctCount,total,time:elapsed,mode:quiz.mode,answers:sessionAnswers,passed});
+  showResults({score:correctCount,total,time:elapsed,mode:quiz.mode,theme:quiz.theme,answers:sessionAnswers,passed});
 }
 
 // ════════════════════════════════════════════════════
@@ -1352,8 +1466,7 @@ function showResults(session){
 
   document.getElementById('res-emoji').textContent=pct>=90?'🏆':pct>=80?'🎉':pct>=60?'📚':'💪';
   document.getElementById('res-title').textContent=pass?'Félicitations !':'Continuez vos efforts !';
-  const modeLabel=(MODE_CONFIG[session.mode]||{label:'Session'}).label;
-  document.getElementById('res-subtitle').textContent=`${modeLabel} · ${dateLabel}`;
+  document.getElementById('res-subtitle').textContent=`${modeLabel(session.mode,session.theme)} · ${dateLabel}`;
   document.getElementById('res-pct').textContent=pct+'%';
   document.getElementById('res-score-label').textContent=`${session.score} / ${session.total}`;
   document.getElementById('res-correct').textContent=session.score;
@@ -1507,14 +1620,14 @@ let _historySessions = [];
 function renderSessionHistory(sessions){
   const el=document.getElementById('sessions-history');
   if(!sessions.length){el.innerHTML='<p style="color:var(--muted);font-size:.85rem">Aucune session pour l\'instant.</p>';return;}
-  const modeLabel={exam:'Simulation',csp:'CSP',cr:'Résident',nat:'Naturalisation',quick:'Rapide',thematic:'Thème'};
+  const shortMode={exam:'Simulation',csp:'CSP',cr:'Résident',nat:'Naturalisation',quick:'Rapide'};
   _historySessions=[...sessions].reverse().slice(0,15);
   el.innerHTML=_historySessions.map((s,i)=>{
     const pct=Math.round(s.score/s.total*100);
     const detailBtn=s.answers&&s.answers.length?`<button class="btn-ghost" style="font-size:.7rem;padding:.25rem .6rem;margin-left:auto" onclick="viewSessionDetail(${i})">Voir détail</button>`:'';
     return`<div class="session-row" style="flex-wrap:wrap;gap:.4rem">
       <span class="session-date">📅 ${s.date}</span>
-      <span class="session-mode">${modeLabel[s.mode]||s.mode}</span>
+      <span class="session-mode">${s.mode==='thematic'?themeLabel(s.theme):(shortMode[s.mode]||s.mode)}</span>
       <span class="session-score ${s.passed?'pass':'fail'}">${s.score}/${s.total} (${pct}%)</span>
       <span class="session-time">⏱ ${formatTime(s.time_seconds)}</span>
       ${detailBtn}
@@ -1524,8 +1637,8 @@ function renderSessionHistory(sessions){
 
 function viewSessionDetail(idx){
   const s=_historySessions[idx];
-  lastMode=s.mode;
-  showResults({score:s.score,total:s.total,time:s.time_seconds,mode:s.mode,answers:s.answers,passed:s.passed,date:s.date,fromHistory:true});
+  lastMode=s.mode; lastTheme=s.theme;
+  showResults({score:s.score,total:s.total,time:s.time_seconds,mode:s.mode,theme:s.theme,answers:s.answers,passed:s.passed,date:s.date,fromHistory:true});
 }
 
 // ════════════════════════════════════════════════════
@@ -1686,18 +1799,23 @@ document.getElementById('modal-overlay').addEventListener('click',e=>{if(e.targe
 // INIT
 // ════════════════════════════════════════════════════
 (async function init(){
+  const isRecoveryLink = /type=recovery/.test(location.hash+location.search);
+  db.auth.onAuthStateChange((event,sess)=>{
+    if(event==='PASSWORD_RECOVERY'){ recoveryMode=true; showScreen('screen-reset'); return; }
+    if(event==='USER_UPDATED' && sess){ currentUser=sess.user; if(!document.getElementById('screen-account').classList.contains('hidden')) showAccount(); }
+    if(!sess) { currentUser=null; if(!recoveryMode) showScreen('screen-auth'); }
+  });
   const {data:{session}} = await db.auth.getSession();
+  if(isRecoveryLink || recoveryMode){ recoveryMode=true; showScreen('screen-reset'); return; }
   if(session){
     currentUser=session.user;
+    if(/type=email_change|type=signup/.test(location.hash)) history.replaceState(null,'',appUrl());
     await loadLocalState();
     showMenu();
     checkSavedGame();
   } else {
     showScreen('screen-auth');
   }
-  db.auth.onAuthStateChange((_,sess)=>{
-    if(!sess) { currentUser=null; showScreen('screen-auth'); }
-  });
 })();
 </script>
 </body>
