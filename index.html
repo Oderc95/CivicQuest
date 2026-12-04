@@ -363,6 +363,46 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 /* ── LEADERBOARD ── */
 #screen-leaderboard { flex-direction:column; overflow-y:auto; padding:max(1.5rem, env(safe-area-inset-top, 1.5rem)) 1rem 3rem; justify-content:flex-start; align-items:center; }
 .lb-inner { max-width:800px; width:100%; }
+#screen-memo { flex-direction:column; overflow-y:auto; padding:max(1.5rem, env(safe-area-inset-top, 1.5rem)) 1rem 3rem; justify-content:flex-start; align-items:center; }
+.memo-inner { max-width:860px; width:100%; }
+.menu-card.memo-card { border-color:rgba(236,72,153,.3); }
+.menu-card.memo-card:hover { border-color:#ec4899; box-shadow:0 8px 30px rgba(236,72,153,.18); }
+.badge-memo { background:rgba(236,72,153,.18); color:#f9a8d4; border:1px solid rgba(236,72,153,.35); }
+.memo-filters { background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:1rem 1.1rem; margin-bottom:1.6rem; position:sticky; top:0; z-index:5; }
+.memo-filter-label { font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:.2rem 0 .45rem; }
+.memo-chips { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.7rem; }
+.memo-chip { border:1.5px solid var(--border); background:transparent; color:var(--muted); border-radius:999px; padding:.38rem .8rem; font-size:.8rem; cursor:pointer; font-family:inherit; }
+.memo-chip:hover { border-color:var(--accent); }
+.memo-chip.on { background:rgba(99,102,241,.18); border-color:var(--accent); color:var(--white); }
+.memo-chip.key.on { background:rgba(239,68,68,.18); border-color:var(--red); }
+.memo-chip .n { opacity:.65; font-size:.74rem; margin-left:.2rem; }
+.memo-count { font-size:.8rem; color:var(--muted); }
+.memo-foot { font-size:.75rem; color:var(--muted); text-align:center; margin-top:2rem; line-height:1.5; }
+.timeline { position:relative; padding:.5rem 0; }
+.timeline::before { content:''; position:absolute; left:50%; top:0; bottom:0; width:3px; margin-left:-1.5px; background:linear-gradient(to bottom, rgba(99,102,241,.15), rgba(99,102,241,.6), rgba(99,102,241,.15)); border-radius:3px; }
+.tl-period { position:relative; text-align:center; margin:1.6rem 0 1rem; z-index:1; }
+.tl-period span { display:inline-block; background:var(--bg, #0b1020); border:1.5px solid rgba(99,102,241,.5); color:#c7d2fe; border-radius:999px; padding:.35rem 1rem; font-size:.78rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.tl-item { display:grid; grid-template-columns:1fr 34px 1fr; align-items:start; margin-bottom:1rem; }
+.tl-date { text-align:right; padding-top:.55rem; font-family:'Syne',sans-serif; font-weight:800; font-size:1rem; color:var(--white); line-height:1.25; }
+.tl-item.key .tl-date { color:#fca5a5; }
+.tl-dot { justify-self:center; margin-top:.7rem; width:13px; height:13px; border-radius:50%; background:var(--accent); border:3px solid #0b1020; box-shadow:0 0 0 2px rgba(99,102,241,.5); z-index:1; }
+.tl-item.key .tl-dot { width:19px; height:19px; margin-top:.55rem; background:var(--red); box-shadow:0 0 0 3px rgba(239,68,68,.35), 0 0 14px rgba(239,68,68,.6); }
+.tl-card { background:var(--surface); border:1.5px solid var(--border); border-radius:12px; padding:.65rem .85rem; }
+.tl-item.key .tl-card { border-color:rgba(239,68,68,.45); background:linear-gradient(135deg, rgba(239,68,68,.10), var(--surface)); }
+.tl-title { font-weight:700; color:var(--white); font-size:.92rem; margin-bottom:.2rem; }
+.tl-text { font-size:.8rem; color:var(--muted); line-height:1.5; }
+.tl-tags { margin-top:.4rem; display:flex; flex-wrap:wrap; gap:.3rem; }
+.tl-tag { font-size:.66rem; padding:.1rem .45rem; border-radius:999px; border:1px solid var(--border); color:#cbd5e1; }
+.tl-tag.off { border-color:rgba(34,197,94,.35); color:#86efac; }
+.tl-card.hidden-text .tl-title, .tl-card.hidden-text .tl-text { filter:blur(6px); cursor:pointer; user-select:none; }
+.tl-card.hidden-text .tl-tags { display:none; }
+.tl-date.hidden-date { filter:blur(7px); cursor:pointer; user-select:none; }
+@media (max-width:600px){
+  .timeline::before { left:92px; }
+  .tl-item { grid-template-columns:78px 28px 1fr; }
+  .tl-date { font-size:.85rem; }
+  .tl-period { text-align:left; padding-left:40px; }
+}
 .lb-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; gap:.8rem; flex-wrap:wrap; }
 .lb-header h2 { font-size:1.4rem; font-weight:800; color:var(--white); }
 .lb-tabs { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:1.2rem; }
@@ -604,6 +644,7 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
       <div class="menu-header-actions">
         <button class="btn-ghost" onclick="goToLeaderboard()">🏆 Classement</button>
         <button class="btn-ghost" onclick="goToStats()">📊 Stats</button>
+        <button class="btn-ghost" onclick="showMemo()">🧠 Mémo</button>
         <button class="btn-ghost" onclick="showAccount()">👤 Mon compte</button>
         <button class="btn-ghost" onclick="signOut()">Déconnexion</button>
       </div>
@@ -668,6 +709,38 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
         <p>Ciblez un thème : République, Institutions, Droits, Histoire ou Société.</p>
       </div>
     </div>
+
+    <div class="modes-title" style="margin-top:1.6rem">Mémo</div>
+    <div class="menu-card memo-card" onclick="showMemo()">
+      <div class="card-badge badge-memo" id="memo-badge">Frise</div>
+      <span class="menu-card-icon">🧠</span>
+      <h3>Frise chronologique</h3>
+      <p>Toutes les dates du quiz sur une frise à faire défiler, les dates clés en rouge. Filtrez par source et par époque pour réviser.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN: MEMO / FRISE -->
+<div id="screen-memo" class="screen hidden">
+  <div class="memo-inner">
+    <div class="lb-header">
+      <h2>🧠 Frise chronologique</h2>
+      <button class="btn-ghost" onclick="showMenu()">Menu</button>
+    </div>
+    <div class="memo-filters">
+      <div class="memo-filter-label">Sources</div>
+      <div class="memo-chips" id="memo-sources"></div>
+      <div class="memo-filter-label">Époque</div>
+      <div class="memo-chips" id="memo-periods"></div>
+      <div class="memo-chips">
+        <button class="memo-chip key" id="memo-keyonly" onclick="toggleMemoKey()">🔴 Dates clés seulement</button>
+        <button class="memo-chip" id="memo-hide" onclick="toggleMemoHide()">🙈 Masquer les événements</button>
+        <button class="memo-chip" id="memo-hidedates" onclick="toggleMemoHideDates()">🙈 Masquer les dates</button>
+      </div>
+      <div class="memo-count" id="memo-count"></div>
+    </div>
+    <div class="timeline" id="timeline"></div>
+    <p class="memo-foot">Le point rouge signale une date clé à connaître absolument. « Complément » : repère ajouté pour suivre l'enchaînement, sans question associée dans le quiz.</p>
   </div>
 </div>
 
@@ -812,6 +885,7 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 </div>
 
 <script src="questions.js"></script>
+<script src="timeline.js"></script>
 <script>
 // ════════════════════════════════════════════════════
 // SUPABASE
@@ -862,6 +936,93 @@ function showScreen(id){
 function showMenu(){ showScreen('screen-menu'); loadMenuData(); }
 function goToStats(){ showScreen('screen-stats'); renderStats(); }
 function showThemePicker(){ showScreen('screen-theme'); renderThemePicker(); }
+
+// ════════════════════════════════════════════════════
+// MÉMO : FRISE CHRONOLOGIQUE
+// ════════════════════════════════════════════════════
+const MEMO_PERIODS = [
+  {key:'anc',  label:'Avant 1500',            from:-99999, to:1499},
+  {key:'mod',  label:'1500 – 1788',           from:1500,   to:1788},
+  {key:'rev',  label:'Révolution & XIXe siècle', from:1789, to:1913},
+  {key:'war',  label:'Guerres mondiales 1914 – 1945', from:1914, to:1945},
+  {key:'cont', label:'Depuis 1946',           from:1946,   to:99999}
+];
+let memoState = null;
+function tlYear(e){ return parseInt(String(e.d).match(/^-?\d+/)[0],10); }
+function tlSortKey(e){ const m=String(e.d).match(/^(-?\d+)(?:-(\d+))?(?:-(\d+))?/); return (+m[1])*10000+(+(m[2]||0))*100+(+(m[3]||0)); }
+function tlSources(e){
+  if(!e.q || !e.q.length) return ['extra'];
+  const set=new Set(); e.q.forEach(id=>{ const q=QUESTIONS.find(x=>x.id===id); if(q) qSources(q).forEach(k=>set.add(k)); });
+  return set.size ? [...set] : ['extra'];
+}
+function showMemo(){
+  if(typeof TIMELINE==='undefined'){ showModal('Frise indisponible','La frise n\'a pas pu être chargée.',[{label:'OK',cls:'btn-primary',action:hideModal}]); return; }
+  if(!memoState){
+    let src; try{ src=JSON.parse(localStorage.getItem('cq_memo_sources')||'null'); }catch(e){}
+    memoState = {sources:new Set(normSources(src)), periods:new Set(MEMO_PERIODS.map(p=>p.key)), keyOnly:false, hide:false};
+    TIMELINE.forEach(e=>{ e._src=tlSources(e); e._y=tlYear(e); });
+  }
+  showScreen('screen-memo'); renderMemo();
+}
+function memoToggleSource(k){
+  const s=memoState.sources;
+  if(k==='all'){ const all=ALL_SOURCES.every(x=>s.has(x)); memoState.sources=new Set(all?[]:ALL_SOURCES); }
+  else s.has(k)?s.delete(k):s.add(k);
+  try{ localStorage.setItem('cq_memo_sources', JSON.stringify([...memoState.sources])); }catch(e){}
+  renderMemo();
+}
+function memoTogglePeriod(k){
+  const s=memoState.periods;
+  if(k==='all'){ const all=MEMO_PERIODS.every(p=>s.has(p.key)); memoState.periods=new Set(all?[]:MEMO_PERIODS.map(p=>p.key)); }
+  else s.has(k)?s.delete(k):s.add(k);
+  renderMemo();
+}
+function toggleMemoKey(){ memoState.keyOnly=!memoState.keyOnly; renderMemo(); }
+function toggleMemoHide(){ memoState.hide=!memoState.hide; if(memoState.hide) memoState.hideDates=false; renderMemo(); }
+function toggleMemoHideDates(){ memoState.hideDates=!memoState.hideDates; if(memoState.hideDates) memoState.hide=false; renderMemo(); }
+function periodOf(y){ return MEMO_PERIODS.find(p=>y>=p.from && y<=p.to); }
+function renderMemo(){
+  const st=memoState;
+  const inSrc = e=>e._src.some(k=>st.sources.has(k));
+  const chip=(on,label,n,onclick,cls='')=>`<button class="memo-chip ${cls} ${on?'on':''}" onclick="${onclick}">${on?'✓ ':''}${label}${n!==null?`<span class="n">${n}</span>`:''}</button>`;
+  const allSrc = ALL_SOURCES.every(k=>st.sources.has(k));
+  document.getElementById('memo-sources').innerHTML =
+    chip(allSrc,'✨ Toutes',TIMELINE.length,"memoToggleSource('all')") +
+    SOURCES.map(x=>chip(st.sources.has(x.key), x.label, TIMELINE.filter(e=>e._src.includes(x.key)).length, `memoToggleSource('${x.key}')`)).join('');
+  const allPer = MEMO_PERIODS.every(p=>st.periods.has(p.key));
+  document.getElementById('memo-periods').innerHTML =
+    chip(allPer,'Toutes les époques',null,"memoTogglePeriod('all')") +
+    MEMO_PERIODS.map(p=>chip(st.periods.has(p.key), p.label, TIMELINE.filter(e=>inSrc(e)&&periodOf(e._y)===p).length, `memoTogglePeriod('${p.key}')`)).join('');
+  document.getElementById('memo-keyonly').classList.toggle('on', st.keyOnly);
+  document.getElementById('memo-hide').classList.toggle('on', st.hide);
+  document.getElementById('memo-hide').textContent = st.hide ? '👀 Événements masqués : touchez une carte pour la révéler' : '🙈 Masquer les événements';
+  document.getElementById('memo-hidedates').classList.toggle('on', !!st.hideDates);
+  document.getElementById('memo-hidedates').textContent = st.hideDates ? '👀 Dates masquées : touchez une date pour la révéler' : '🙈 Masquer les dates';
+
+  const items = TIMELINE.filter(e=>inSrc(e) && st.periods.has(periodOf(e._y)?.key) && (!st.keyOnly||e.key))
+    .sort((a,b)=>tlSortKey(a)-tlSortKey(b));
+  const nKey = items.filter(e=>e.key).length;
+  document.getElementById('memo-count').textContent = items.length
+    ? `${items.length} date${items.length>1?'s':''} affichée${items.length>1?'s':''}, dont ${nKey} date${nKey>1?'s':''} clé${nKey>1?'s':''} 🔴`
+    : 'Aucune date pour ces filtres.';
+  let html='', curPeriod=null;
+  items.forEach(e=>{
+    const per=periodOf(e._y);
+    if(per!==curPeriod){ curPeriod=per; html+=`<div class="tl-period"><span>${per.label}</span></div>`; }
+    const off = SOURCES.filter(x=>x.url && e._src.includes(x.key)).map(x=>`<span class="tl-tag off">🏛️ ${x.short}</span>`).join('');
+    const tags = (e.q&&e.q.length) ? off + (e._src.includes('extra')?'<span class="tl-tag">📝 Complémentaire</span>':'') + `<span class="tl-tag">${e.q.length} question${e.q.length>1?'s':''}</span>`
+                                    : '<span class="tl-tag">➕ Complément</span>';
+    html+=`<div class="tl-item ${e.key?'key':''}">
+      <div class="tl-date ${st.hideDates?'hidden-date':''}" onclick="this.classList.remove('hidden-date')">${e.label}</div>
+      <div class="tl-dot"></div>
+      <div class="tl-card ${st.hide?'hidden-text':''}" onclick="this.classList.remove('hidden-text')">
+        <div class="tl-title">${e.title}</div>
+        <div class="tl-text">${e.text||''}</div>
+        <div class="tl-tags">${tags}</div>
+      </div></div>`;
+  });
+  document.getElementById('timeline').innerHTML = html;
+}
 
 function switchRTab(tab){
   const isSummary = tab === 'summary';
