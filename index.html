@@ -2,6 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="cq-build" content="__BUILD__">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
 <title>🇫🇷 CivicQuest — Examen civique (CSP, résident, naturalisation)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -886,8 +889,8 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
   </div>
 </div>
 
-<script src="questions.js"></script>
-<script src="timeline.js"></script>
+<script src="questions.js?v=__BUILD__"></script>
+<script src="timeline.js?v=__BUILD__"></script>
 <script>
 // ════════════════════════════════════════════════════
 // SUPABASE
@@ -2229,6 +2232,20 @@ document.getElementById('modal-overlay').addEventListener('click',e=>{if(e.targe
 // ════════════════════════════════════════════════════
 // INIT
 // ════════════════════════════════════════════════════
+// Recharge l'appli quand une nouvelle version est en ligne (jamais pendant une partie)
+const CQ_BUILD = document.querySelector('meta[name="cq-build"]').content;
+async function checkForUpdate(){
+  if(CQ_BUILD.startsWith('__')) return; // version locale
+  if(['screen-quiz','screen-verify','screen-reset'].some(id=>!document.getElementById(id).classList.contains('hidden'))) return;
+  try{
+    const html = await (await fetch(appUrl()+'?v='+Date.now(), {cache:'no-store'})).text();
+    const m = html.match(/name="cq-build" content="([^"]+)"/);
+    if(m && m[1]!==CQ_BUILD && !m[1].startsWith('__')) location.replace(appUrl()+'?v='+m[1]);
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') checkForUpdate(); });
+setTimeout(checkForUpdate, 1500);
+
 (async function init(){
   const qs = new URLSearchParams(location.search);
   const hashParams = new URLSearchParams(location.hash.replace(/^#/,''));
