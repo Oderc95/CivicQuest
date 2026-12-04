@@ -368,7 +368,7 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 .menu-card.memo-card { border-color:rgba(236,72,153,.3); }
 .menu-card.memo-card:hover { border-color:#ec4899; box-shadow:0 8px 30px rgba(236,72,153,.18); }
 .badge-memo { background:rgba(236,72,153,.18); color:#f9a8d4; border:1px solid rgba(236,72,153,.35); }
-.memo-filters { background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:1rem 1.1rem; margin-bottom:1.6rem; position:sticky; top:0; z-index:5; }
+.memo-filters { background:var(--surface); border:1.5px solid var(--border); border-radius:16px; padding:1rem 1.1rem; margin-bottom:1.6rem; }
 .memo-filter-label { font-size:.72rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:.2rem 0 .45rem; }
 .memo-chips { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.7rem; }
 .memo-chip { border:1.5px solid var(--border); background:transparent; color:var(--muted); border-radius:999px; padding:.38rem .8rem; font-size:.8rem; cursor:pointer; font-family:inherit; }
@@ -377,6 +377,7 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 .memo-chip.key.on { background:rgba(239,68,68,.18); border-color:var(--red); }
 .memo-chip .n { opacity:.65; font-size:.74rem; margin-left:.2rem; }
 .memo-count { font-size:.8rem; color:var(--muted); }
+.memo-top { position:fixed; right:1rem; bottom:max(1rem, env(safe-area-inset-bottom, 1rem)); z-index:20; background:var(--accent); color:#fff; border:none; border-radius:999px; padding:.6rem 1rem; font-size:.82rem; font-weight:700; box-shadow:0 6px 20px rgba(0,0,0,.4); cursor:pointer; font-family:inherit; display:none; }
 .memo-foot { font-size:.75rem; color:var(--muted); text-align:center; margin-top:2rem; line-height:1.5; }
 .timeline { position:relative; padding:.5rem 0; }
 .timeline::before { content:''; position:absolute; left:50%; top:0; bottom:0; width:3px; margin-left:-1.5px; background:linear-gradient(to bottom, rgba(99,102,241,.15), rgba(99,102,241,.6), rgba(99,102,241,.15)); border-radius:3px; }
@@ -398,9 +399,9 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
 .tl-card.hidden-text .tl-tags { display:none; }
 .tl-date.hidden-date { filter:blur(7px); cursor:pointer; user-select:none; }
 @media (max-width:600px){
-  .timeline::before { left:92px; }
-  .tl-item { grid-template-columns:78px 28px 1fr; }
-  .tl-date { font-size:.85rem; }
+  .timeline::before { left:106px; }
+  .tl-item { grid-template-columns:92px 28px 1fr; }
+  .tl-date { font-family:'DM Sans',sans-serif; font-weight:800; font-size:.8rem; }
   .tl-period { text-align:left; padding-left:40px; }
 }
 .lb-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; gap:.8rem; flex-wrap:wrap; }
@@ -740,6 +741,7 @@ h1,h2,h3,h4 { font-family:'Syne',sans-serif; }
       <div class="memo-count" id="memo-count"></div>
     </div>
     <div class="timeline" id="timeline"></div>
+    <button class="memo-top" id="memo-top" onclick="document.getElementById('screen-memo').scrollTo({top:0,behavior:'smooth'})">⬆ Filtres</button>
     <p class="memo-foot">Le point rouge signale une date clé à connaître absolument. « Complément » : repère ajouté pour suivre l'enchaînement, sans question associée dans le quiz.</p>
   </div>
 </div>
@@ -963,6 +965,8 @@ function showMemo(){
     TIMELINE.forEach(e=>{ e._src=tlSources(e); e._y=tlYear(e); });
   }
   showScreen('screen-memo'); renderMemo();
+  const sc=document.getElementById('screen-memo');
+  if(!sc._topHook){ sc._topHook=true; sc.addEventListener('scroll',()=>{ document.getElementById('memo-top').style.display = sc.scrollTop>500?'block':'none'; }); }
 }
 function memoToggleSource(k){
   const s=memoState.sources;
